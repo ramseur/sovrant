@@ -5,119 +5,199 @@
 @using Sovrant.Agents.Swarm
 @using Sovrant.Agents.Templates
 @using Sovrant.Web.Services
+@using Sovrant.Web.Components.Shared
+@using Sovrant.Api.Ui
 @inject Sovrant.Web.Services.WebSessionService Session
 
-<div class="master-detail">
-    <div class="master-panel">
-        <div class="master-header">
-            <h1>Orchestration</h1>
-            <div class="master-header-right">
-                <span class="item-count">@_filtered.Count</span>
-                <button class="btn-sm @(!_showSwarmConfig ? "btn-primary" : "btn-outline")"
-                        @onclick="ShowTeamView">Team</button>
-                <button class="btn-sm @(_showSwarmConfig ? "btn-primary" : "btn-outline")"
-                        @onclick="ShowDefaultsView">Defaults</button>
-                <button class="btn-sm btn-primary" title="New team"
-                        @onclick="StartCreate">+ New</button>
+<Gallery TItem="TeamItem" @ref="_gallery"
+         Title="Orchestration" Noun="team"
+         Items="@_all"
+         SearchText="@(t => $"{t.Name} {t.Description}")"
+         SortKey="@(t => t.Name)"
+         CategoryOf="@(t => t.RunMode.ToString())"
+         OnRefresh="@(() => { LoadAll(); return Task.CompletedTask; })"
+         OnSelected="OnCardSelected"
+         EmptyMessage="No teams yet. Use New team to create one."
+         DrawerRich="true"
+         DrawerTitle="@(t => t.Name)"
+         DrawerSubtitle="@(t => $"{t.RunMode} · {t.Subtitle}")"
+         DrawerIcon="@(_ => IconNames.Orchestration)"
+         NewOpen="@(_isCreating || _showSwarmConfig)"
+         NewDrawerTitle="@(_showSwarmConfig ? "Swarm defaults" : "New team")"
+         OnNewClosed="CloseNewAsync">
+    <HeaderActions>
+        <button class="btn-outline ph-btn" type="button" @onclick="ShowDefaultsView">Defaults</button>
+        <button class="btn-primary ph-btn" type="button" @onclick="StartCreate"><SovrantIcon Name="@IconNames.Add" StrokeWidth="2.4" />New team</button>
+    </HeaderActions>
+    <CardTemplate>
+        <div class="gtop">
+            <span class="gic @ModeTone(context.RunMode)">@if (ModeIcon(context.RunMode) is { Length: > 0 } mi) { <SovrantIcon Name="@mi" StrokeWidth="2" /> } else { <SovrantIcon Name="@IconNames.Orchestration" StrokeWidth="2" /> }</span>
+            <div class="gtt">
+                <div class="gnm">@context.Name</div>
+                <div class="gsub">@context.RunMode · @context.Subtitle</div>
             </div>
         </div>
-
-        <div class="master-search">
-            <input type="text" placeholder="Search teams..."
-                   @bind="_search" @bind:event="oninput" @bind:after="ApplyFilter" />
-        </div>
-
-        <div class="master-list">
-            @if (_filtered.Count == 0)
-            {
-                <p class="text-secondary" style="padding:12px;">@EmptyMessage()</p>
-            }
-            else
-            {
-                @foreach (var item in _filtered)
-                {
-                    <button class="master-item @(ReferenceEquals(item, _selected) && !_showSwarmConfig ? "active" : "")"
-                            @onclick="() => Select(item)">
-                        <div class="item-title">
-                            <span class="orch-shape-badge shape-@item.RunMode.ToString().ToLowerInvariant()">
-                                @if (ModeIcon(item.RunMode) is { Length: > 0 } mi) { <SovrantIcon Name="@mi" Size="11" StrokeWidth="2" /> } @item.RunMode
-                            </span>
-                            <span>@item.Name</span>
-                        </div>
-                        <div class="item-subtitle">@item.Subtitle</div>
-                    </button>
-                }
-            }
-        </div>
-    </div>
-
-    <div class="detail-panel">
+        <div class="gdesc">@(string.IsNullOrWhiteSpace(context.Description) ? "No description" : context.Description)</div>
+    </CardTemplate>
+    <BelowGrid>
         @if (!string.IsNullOrEmpty(_status))
         {
-            <div class="status-message" style="margin:16px 24px 0;">@_status</div>
+            <div class="status-message">@_status</div>
         }
-
-        @if (_isCreating)
+    </BelowGrid>
+    <NewDrawerBody>
+        @if (_showSwarmConfig)
         {
-            <!-- ── New Team form ──────────────────────────────────── -->
-            <div class="detail-content">
-                <div class="orch-detail-header">
-                    <h2>New Team</h2>
-                    <button class="btn-sm btn-outline" @onclick="CancelCreate">Cancel</button>
+            <p class="text-secondary">Default run settings inherited by new teams. Per-team overrides live on each team's detail pane.</p>
+            <div class="gov-card orch-form">
+                <div class="toggle-card" style="border:none;padding:0;">
+                    <div>
+                        <div class="toggle-title">Swarm Enabled</div>
+                        <div class="toggle-desc">Enable swarm orchestrator for parallel agent execution</div>
+                    </div>
+                    <label class="switch">
+                        <input type="checkbox" @bind="_swarmEnabled" />
+                        <span class="slider"></span>
+                    </label>
                 </div>
-                <div class="gov-card orch-form" style="max-width:520px;">
-                    <div class="gov-field-row">
-                        <span>Name</span>
-                        <input type="text" class="gov-field-input" placeholder="my-team"
-                               @bind="_createName" @bind:event="oninput" />
+
+                <div class="toggle-card" style="border:none;padding:0;">
+                    <div>
+                        <div class="toggle-title">Quality Gate</div>
+                        <div class="toggle-desc">Run quality review after execution</div>
                     </div>
-                    <div class="gov-field-row">
-                        <span>Description</span>
-                        <input type="text" class="gov-field-input" placeholder="Optional"
-                               @bind="_createDescription" @bind:event="oninput" />
+                    <label class="switch">
+                        <input type="checkbox" @bind="_swarmQualityGate" />
+                        <span class="slider"></span>
+                    </label>
+                </div>
+
+                <div class="gov-field-row">
+                    <span>Max Concurrent Agents</span>
+                    <input type="number" class="gov-field-input" @bind="_swarmMaxConcurrent" min="1" max="16" />
+                </div>
+
+                <div class="gov-field-row">
+                    <span>Token Budget</span>
+                    <input type="number" class="gov-field-input" @bind="_swarmMaxTokenBudget" min="10000" step="50000" />
+                </div>
+
+                <div class="gov-field-row">
+                    <span>Task Timeout (seconds)</span>
+                    <input type="number" class="gov-field-input" @bind="_swarmTimeout" min="30" max="3600" />
+                </div>
+
+                <div class="gov-field-row">
+                    <span>Permissions</span>
+                    <select class="gov-field-input" @bind="_swarmPermissions">
+                        <option value="ask">Ask</option>
+                        <option value="accept-edits">Accept Edits</option>
+                        <option value="yolo">Auto-Accept All</option>
+                    </select>
+                </div>
+            </div>
+
+            <button class="btn-primary" style="max-width:200px;margin-top:12px;"
+                    @onclick="SaveSwarmConfig">Save Defaults</button>
+            <p class="text-muted text-sm">Defaults persisted to the database.</p>
+
+            <button class="btn-primary" @onclick="SaveSwarmConfig">Save defaults</button>
+            <p class="text-muted text-sm">Defaults persisted to the database.</p>
+        }
+        else
+        {
+              <div class="gov-card orch-form" style="max-width:520px;">
+                  <div class="gov-field-row">
+                      <span>Name</span>
+                      <input type="text" class="gov-field-input" placeholder="my-team"
+                             @bind="_createName" @bind:event="oninput" />
+                  </div>
+                  <div class="gov-field-row">
+                      <span>Description</span>
+                      <input type="text" class="gov-field-input" placeholder="Optional"
+                             @bind="_createDescription" @bind:event="oninput" />
+                  </div>
+                  <div class="gov-field-row">
+                      <span>Run Mode</span>
+                      <select class="gov-field-input" @bind="_createRunMode">
+                          <option value="@TeamRunMode.Sequential">Sequential</option>
+                          <option value="@TeamRunMode.Parallel">Parallel</option>
+                          <option value="@TeamRunMode.Swarm">Swarm</option>
+                      </select>
+                  </div>
+              </div>
+
+            <div class="editor-actions">
+                <button class="btn-primary" disabled="@(string.IsNullOrWhiteSpace(_createName))" @onclick="ConfirmCreate">Create team</button>
+            </div>
+        }
+    </NewDrawerBody>
+    <DrawerBody>
+        @if (_selected is not null)
+        {
+            @if (!string.IsNullOrEmpty(_selected.Description))
+            {
+                <p class="lead">@_selected.Description</p>
+            }
+            <TabStrip Tabs="DetailTabs" Active="@_dtab" ActiveChanged="@(k => { _dtab = k; return Task.CompletedTask; })" />
+            @if (_dtab == "run")
+            {
+            <!-- ── Run card ───────────────────────────────────────── -->
+            <div class="orch-detail-section">
+                <h3>Run</h3>
+                <div class="gov-card orch-form" style="max-width:600px;">
+                    <textarea class="gov-field-input" rows="3"
+                              placeholder="Describe the goal or task for this team…"
+                              style="width:100%;resize:vertical;"
+                              @bind="_runGoal" @bind:event="oninput"></textarea>
+                    <div style="display:flex;gap:12px;align-items:center;margin-top:8px;">
+                        <button class="btn-primary"
+                                disabled="@(_isRunning || string.IsNullOrWhiteSpace(_runGoal))"
+                                @onclick="RunTeamAsync">
+                            @(_isRunning ? "Running…" : "Run Team")
+                        </button>
+                        <span class="text-muted text-sm">@_runStatus</span>
+                        @* Phase 149 — the model and integrations belong to the run, so they sit beside Run. *@
+                        <span class="run-ctx-spacer"></span><ChatContextChips />
                     </div>
+                    @if (!string.IsNullOrEmpty(_runOutput))
+                    {
+                        <div class="orch-run-output">
+                            <pre style="white-space:pre-wrap;font-size:12px;margin:0;">@_runOutput</pre>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            }
+            else if (_dtab == "profile")
+            {
+            <!-- ── Run Profile ───────────────────────────────────── -->
+            <div class="orch-detail-section">
+                <h3>Run Profile</h3>
+                <div class="gov-card orch-form">
                     <div class="gov-field-row">
                         <span>Run Mode</span>
-                        <select class="gov-field-input" @bind="_createRunMode">
+                        <select class="gov-field-input" @bind="_selected.RunMode">
                             <option value="@TeamRunMode.Sequential">Sequential</option>
                             <option value="@TeamRunMode.Parallel">Parallel</option>
                             <option value="@TeamRunMode.Swarm">Swarm</option>
                         </select>
                     </div>
-                </div>
-                <div style="display:flex;gap:8px;margin-top:12px;">
-                    <button class="btn-primary" style="max-width:160px;"
-                            disabled="@(string.IsNullOrWhiteSpace(_createName))"
-                            @onclick="ConfirmCreate">Create Team</button>
-                    <button class="btn-outline btn-sm" @onclick="CancelCreate">Cancel</button>
-                </div>
-            </div>
-        }
-        else if (_showSwarmConfig)
-        {
-            <div class="detail-content">
-                <div class="orch-detail-header">
-                    <div>
-                        <span class="orch-shape-badge shape-swarm">
-                            <SovrantIcon Name="@IconNames.Package" Size="11" />
-                            Defaults
-                        </span>
-                        <h2>Swarm Defaults</h2>
-                        <p class="text-secondary" style="margin:4px 0 0;">
-                            Default run settings inherited by new teams. Per-team overrides live on each team's detail pane.
-                        </p>
-                    </div>
-                    <button class="btn-sm btn-outline" @onclick="ShowTeamView">Close</button>
-                </div>
 
-                <div class="gov-card orch-form">
+                    <div class="gov-field-row">
+                        <span>Max Concurrent</span>
+                        <input type="number" class="gov-field-input"
+                               @bind="_selected.MaxConcurrent" min="1" max="16" />
+                    </div>
+
                     <div class="toggle-card" style="border:none;padding:0;">
                         <div>
-                            <div class="toggle-title">Swarm Enabled</div>
-                            <div class="toggle-desc">Enable swarm orchestrator for parallel agent execution</div>
+                            <div class="toggle-title">File Locks</div>
+                            <div class="toggle-desc">Serialize concurrent writes to the same file</div>
                         </div>
                         <label class="switch">
-                            <input type="checkbox" @bind="_swarmEnabled" />
+                            <input type="checkbox" @bind="_selected.FileLocksEnabled" />
                             <span class="slider"></span>
                         </label>
                     </div>
@@ -125,237 +205,126 @@
                     <div class="toggle-card" style="border:none;padding:0;">
                         <div>
                             <div class="toggle-title">Quality Gate</div>
-                            <div class="toggle-desc">Run quality review after execution</div>
+                            <div class="toggle-desc">Post-run review + optional retry</div>
                         </div>
                         <label class="switch">
-                            <input type="checkbox" @bind="_swarmQualityGate" />
+                            <input type="checkbox" @bind="_selected.QualityGateEnabled" />
                             <span class="slider"></span>
                         </label>
                     </div>
 
-                    <div class="gov-field-row">
-                        <span>Max Concurrent Agents</span>
-                        <input type="number" class="gov-field-input" @bind="_swarmMaxConcurrent" min="1" max="16" />
-                    </div>
+                    @if (_selected.QualityGateEnabled)
+                    {
+                        <div class="gov-field-row">
+                            <span>Quality Threshold (0–10)</span>
+                            <input type="number" class="gov-field-input"
+                                   @bind="_selected.QualityGateThreshold" min="0" max="10" />
+                        </div>
+                    }
 
                     <div class="gov-field-row">
-                        <span>Token Budget</span>
-                        <input type="number" class="gov-field-input" @bind="_swarmMaxTokenBudget" min="10000" step="50000" />
-                    </div>
-
-                    <div class="gov-field-row">
-                        <span>Task Timeout (seconds)</span>
-                        <input type="number" class="gov-field-input" @bind="_swarmTimeout" min="30" max="3600" />
-                    </div>
-
-                    <div class="gov-field-row">
-                        <span>Permissions</span>
-                        <select class="gov-field-input" @bind="_swarmPermissions">
-                            <option value="ask">Ask</option>
-                            <option value="accept-edits">Accept Edits</option>
-                            <option value="yolo">Auto-Accept All</option>
+                        <span>Decomposition</span>
+                        <select class="gov-field-input" @bind="_selected.DecompositionMode">
+                            <option value="@TeamDecompositionMode.Off">Off</option>
+                            <option value="@TeamDecompositionMode.RoleAware">RoleAware</option>
+                            <option value="@TeamDecompositionMode.Open">Open</option>
                         </select>
                     </div>
                 </div>
 
-                <button class="btn-primary" style="max-width:200px;margin-top:12px;"
-                        @onclick="SaveSwarmConfig">Save Defaults</button>
-                <p class="text-muted text-sm">Defaults persisted to the database.</p>
+                <button class="btn-primary" style="max-width:180px;margin-top:12px;"
+                        @onclick="() => SaveTeamProfile(_selected)">Save Profile</button>
             </div>
-        }
-        else if (_selected is not null)
-        {
-            <div class="detail-content">
-                <div class="orch-detail-header">
-                    <div>
-                        <span class="orch-shape-badge shape-@_selected.RunMode.ToString().ToLowerInvariant()">
-                            @if (ModeIcon(_selected.RunMode) is { Length: > 0 } smi) { <SovrantIcon Name="@smi" Size="11" StrokeWidth="2" /> } @_selected.RunMode
-                        </span>
-                        <h2>@_selected.Name</h2>
-                        @if (!string.IsNullOrEmpty(_selected.Description))
-                        {
-                            <p class="text-secondary" style="margin:4px 0 0;">@_selected.Description</p>
-                        }
-                    </div>
-                    <button class="btn-sm btn-danger" @onclick="() => RemoveTeam(_selected.TeamId)">Delete</button>
-                </div>
 
-                <!-- ── Run card ───────────────────────────────────────── -->
-                <div class="orch-detail-section">
-                    <h3>Run</h3>
-                    <div class="gov-card orch-form" style="max-width:600px;">
-                        <textarea class="gov-field-input" rows="3"
-                                  placeholder="Describe the goal or task for this team…"
-                                  style="width:100%;resize:vertical;"
-                                  @bind="_runGoal" @bind:event="oninput"></textarea>
-                        <div style="display:flex;gap:12px;align-items:center;margin-top:8px;">
-                            <button class="btn-primary"
-                                    disabled="@(_isRunning || string.IsNullOrWhiteSpace(_runGoal))"
-                                    @onclick="RunTeamAsync">
-                                @(_isRunning ? "Running…" : "Run Team")
-                            </button>
-                            <span class="text-muted text-sm">@_runStatus</span>
-                            @* Phase 149 — the model and integrations belong to the run, so they sit beside Run. *@
-                            <span class="run-ctx-spacer"></span><ChatContextChips />
-                        </div>
-                        @if (!string.IsNullOrEmpty(_runOutput))
-                        {
-                            <div class="orch-run-output">
-                                <pre style="white-space:pre-wrap;font-size:12px;margin:0;">@_runOutput</pre>
-                            </div>
-                        }
-                    </div>
-                </div>
-
-                <!-- ── Run Profile ───────────────────────────────────── -->
-                <div class="orch-detail-section">
-                    <h3>Run Profile</h3>
-                    <div class="gov-card orch-form">
-                        <div class="gov-field-row">
-                            <span>Run Mode</span>
-                            <select class="gov-field-input" @bind="_selected.RunMode">
-                                <option value="@TeamRunMode.Sequential">Sequential</option>
-                                <option value="@TeamRunMode.Parallel">Parallel</option>
-                                <option value="@TeamRunMode.Swarm">Swarm</option>
-                            </select>
-                        </div>
-
-                        <div class="gov-field-row">
-                            <span>Max Concurrent</span>
-                            <input type="number" class="gov-field-input"
-                                   @bind="_selected.MaxConcurrent" min="1" max="16" />
-                        </div>
-
-                        <div class="toggle-card" style="border:none;padding:0;">
-                            <div>
-                                <div class="toggle-title">File Locks</div>
-                                <div class="toggle-desc">Serialize concurrent writes to the same file</div>
-                            </div>
-                            <label class="switch">
-                                <input type="checkbox" @bind="_selected.FileLocksEnabled" />
-                                <span class="slider"></span>
-                            </label>
-                        </div>
-
-                        <div class="toggle-card" style="border:none;padding:0;">
-                            <div>
-                                <div class="toggle-title">Quality Gate</div>
-                                <div class="toggle-desc">Post-run review + optional retry</div>
-                            </div>
-                            <label class="switch">
-                                <input type="checkbox" @bind="_selected.QualityGateEnabled" />
-                                <span class="slider"></span>
-                            </label>
-                        </div>
-
-                        @if (_selected.QualityGateEnabled)
-                        {
-                            <div class="gov-field-row">
-                                <span>Quality Threshold (0–10)</span>
-                                <input type="number" class="gov-field-input"
-                                       @bind="_selected.QualityGateThreshold" min="0" max="10" />
-                            </div>
-                        }
-
-                        <div class="gov-field-row">
-                            <span>Decomposition</span>
-                            <select class="gov-field-input" @bind="_selected.DecompositionMode">
-                                <option value="@TeamDecompositionMode.Off">Off</option>
-                                <option value="@TeamDecompositionMode.RoleAware">RoleAware</option>
-                                <option value="@TeamDecompositionMode.Open">Open</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <button class="btn-primary" style="max-width:180px;margin-top:12px;"
-                            @onclick="() => SaveTeamProfile(_selected)">Save Profile</button>
-                </div>
-
-                <!-- ── Members ───────────────────────────────────────── -->
-                <div class="orch-detail-section">
-                    <h3>Members</h3>
-                    @if (_selected.Members.Count == 0)
+            }
+            else
+            {
+            <!-- ── Members ───────────────────────────────────────── -->
+            <div class="orch-detail-section">
+                <h3>Members</h3>
+                @if (_selected.Members.Count == 0)
+                {
+                    <p class="text-muted text-sm">No members.</p>
+                }
+                else
+                {
+                    @foreach (var m in _selected.Members)
                     {
-                        <p class="text-muted text-sm">No members.</p>
-                    }
-                    else
-                    {
-                        @foreach (var m in _selected.Members)
-                        {
-                            <div class="ma-member-card">
-                                <div class="ma-member-info">
-                                    <div>
-                                        <span class="ma-member-name">@m.Name</span>
-                                        <span class="ma-role-badge">@m.Role</span>
-                                    </div>
-                                    <div class="ma-member-meta">
-                                        @if (!string.IsNullOrEmpty(m.Model))
-                                        {
-                                            <span>@m.Model</span>
-                                        }
-                                        <span>@m.ToolsSummary</span>
-                                    </div>
+                        <div class="ma-member-card">
+                            <div class="ma-member-info">
+                                <div>
+                                    <span class="ma-member-name">@m.Name</span>
+                                    <span class="ma-role-badge">@m.Role</span>
                                 </div>
-                                <button class="btn-sm btn-danger" @onclick="() => RemoveMember(m.Id)">X</button>
-                            </div>
-                        }
-                    }
-
-                    @if (_isAddingMember)
-                    {
-                        <!-- ── Add Member inline form ────────────────── -->
-                        <div class="gov-card orch-form" style="margin-top:12px;max-width:520px;">
-                            <div class="gov-field-row">
-                                <span>From Agent Template</span>
-                                <select class="gov-field-input" @bind="_addMemberTemplate"
-                                        @bind:after="OnTemplateSelected">
-                                    <option value="">— custom —</option>
-                                    @foreach (var t in _agentTemplates)
+                                <div class="ma-member-meta">
+                                    @if (!string.IsNullOrEmpty(m.Model))
                                     {
-                                        <option value="@t.Name">@t.Name</option>
+                                        <span>@m.Model</span>
                                     }
-                                </select>
+                                    <span>@m.ToolsSummary</span>
+                                </div>
                             </div>
-                            <div class="gov-field-row">
-                                <span>Name</span>
-                                <input type="text" class="gov-field-input"
-                                       placeholder="member-name"
-                                       @bind="_addMemberName" @bind:event="oninput" />
-                            </div>
-                            <div class="gov-field-row">
-                                <span>Role</span>
-                                <select class="gov-field-input" @bind="_addMemberRole">
-                                    @foreach (var r in Enum.GetNames<AgentRole>())
-                                    {
-                                        <option value="@r">@r</option>
-                                    }
-                                </select>
-                            </div>
-                            <div style="display:flex;gap:8px;margin-top:8px;">
-                                <button class="btn-primary"
-                                        disabled="@(string.IsNullOrWhiteSpace(_addMemberName))"
-                                        @onclick="ConfirmAddMember">Add</button>
-                                <button class="btn-outline btn-sm"
-                                        @onclick="CancelAddMember">Cancel</button>
-                            </div>
+                            <button class="btn-sm btn-danger" @onclick="() => RemoveMember(m.Id)">X</button>
                         </div>
                     }
-                    else
-                    {
-                        <button class="btn-outline btn-sm" style="margin-top:10px;"
-                                @onclick="StartAddMember">+ Add Member</button>
-                    }
-                </div>
+                }
+
+                @if (_isAddingMember)
+                {
+                    <!-- ── Add Member inline form ────────────────── -->
+                    <div class="gov-card orch-form" style="margin-top:12px;max-width:520px;">
+                        <div class="gov-field-row">
+                            <span>From Agent Template</span>
+                            <select class="gov-field-input" @bind="_addMemberTemplate"
+                                    @bind:after="OnTemplateSelected">
+                                <option value="">— custom —</option>
+                                @foreach (var t in _agentTemplates)
+                                {
+                                    <option value="@t.Name">@t.Name</option>
+                                }
+                            </select>
+                        </div>
+                        <div class="gov-field-row">
+                            <span>Name</span>
+                            <input type="text" class="gov-field-input"
+                                   placeholder="member-name"
+                                   @bind="_addMemberName" @bind:event="oninput" />
+                        </div>
+                        <div class="gov-field-row">
+                            <span>Role</span>
+                            <select class="gov-field-input" @bind="_addMemberRole">
+                                @foreach (var r in Enum.GetNames<AgentRole>())
+                                {
+                                    <option value="@r">@r</option>
+                                }
+                            </select>
+                        </div>
+                        <div style="display:flex;gap:8px;margin-top:8px;">
+                            <button class="btn-primary"
+                                    disabled="@(string.IsNullOrWhiteSpace(_addMemberName))"
+                                    @onclick="ConfirmAddMember">Add</button>
+                            <button class="btn-outline btn-sm"
+                                    @onclick="CancelAddMember">Cancel</button>
+                        </div>
+                    </div>
+                }
+                else
+                {
+                    <button class="btn-outline btn-sm" style="margin-top:10px;"
+                            @onclick="StartAddMember">+ Add Member</button>
+                }
             </div>
+
+            }
         }
-        else
+    </DrawerBody>
+    <DrawerFooter>
+        @if (_selected is not null)
         {
-            <div class="detail-empty">
-                <span class="text-muted">Select a team to view details</span>
-            </div>
+            <button class="btn-danger" @onclick="() => RemoveTeam(_selected.TeamId)">Delete team</button>
         }
-    </div>
-</div>
+    </DrawerFooter>
+</Gallery>
 
 @code {
     /// <summary>The user signed in on this browser tab (Phase 145).</summary>
@@ -367,12 +336,15 @@
     [Inject] private AgentTemplateRegistry TemplateRegistry { get; set; } = default!;
     [Inject] private ActiveContextService ActiveContext { get; set; } = default!;
 
-    private string _search = string.Empty;
+    private Gallery<TeamItem>? _gallery;
+    private string _dtab = "run";
+    private IReadOnlyList<TabStrip.TabItem> DetailTabs => [new("run", "Run"), new("profile", "Profile"), new("members", "Members", _selected?.Members.Count)];
+    private static string ModeTone(TeamRunMode m) => m switch { TeamRunMode.Swarm => "c-warn", TeamRunMode.Parallel => "c-info", _ => "c-ok" };
+    private Task CloseNewAsync() { _isCreating = false; _showSwarmConfig = false; return Task.CompletedTask; }
     private string _status = string.Empty;
     private bool _showSwarmConfig;
 
     private List<TeamItem> _all = [];
-    private List<TeamItem> _filtered = [];
     private TeamItem? _selected;
 
     // ── Create team state ─────────────────────────────────────────────────
@@ -415,6 +387,8 @@
     {
         _isCreating = true;
         _showSwarmConfig = false;
+        _selected = null;
+        _gallery?.Close();
         _createName = string.Empty;
         _createDescription = string.Empty;
         _createRunMode = TeamRunMode.Parallel;
@@ -565,21 +539,11 @@
         _all = items;
         if (_selected is not null)
             _selected = _all.FirstOrDefault(i => i.TeamId == _selected.TeamId);
-        ApplyFilter();
     }
 
-    private void ApplyFilter()
+    private Task OnCardSelected(TeamItem item)
     {
-        if (string.IsNullOrWhiteSpace(_search)) { _filtered = _all; return; }
-        var s = _search.Trim();
-        _filtered = _all.Where(i =>
-            i.Name.Contains(s, StringComparison.OrdinalIgnoreCase) ||
-            i.Description.Contains(s, StringComparison.OrdinalIgnoreCase)
-        ).ToList();
-    }
-
-    private void Select(TeamItem item)
-    {
+        _dtab = "run";
         _showSwarmConfig = false;
         _isCreating = false;
         _isAddingMember = false;
@@ -587,6 +551,7 @@
         _runStatus = string.Empty;
         _runOutput = string.Empty;
         _selected = item;
+        return Task.CompletedTask;
     }
 
     private void ShowTeamView()
@@ -599,6 +564,7 @@
     {
         _showSwarmConfig = true;
         _selected = null;
+        _gallery?.Close();
         _isCreating = false;
     }
 
@@ -607,6 +573,7 @@
         TeamRegistry.RemoveTeam(id);
         _status = "Team removed.";
         _selected = null;
+        _gallery?.Close();
         LoadAll();
     }
 
@@ -689,9 +656,6 @@
         TeamRunMode.Swarm => IconNames.Package,
         _ => string.Empty,
     };
-
-    private string EmptyMessage() =>
-        string.IsNullOrWhiteSpace(_search) ? "No teams yet. Click + New to create one." : "No matches.";
 
     private sealed class TeamItem
     {
