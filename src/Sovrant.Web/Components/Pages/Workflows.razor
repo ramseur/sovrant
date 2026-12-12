@@ -3,234 +3,199 @@
 @using Sovrant.Runtime.Engine
 @using Sovrant.Runtime.Workflows
 @using Sovrant.Web.Services
+@using Sovrant.Web.Components.Shared
+@using Sovrant.Api.Ui
 @implements IDisposable
 
-<div class="master-detail">
-    <div class="master-panel">
-        <div class="master-header">
-            <h1>Workflows</h1>
-            <div class="master-header-right">
-                <span class="item-count">@_filtered.Count</span>
-                <button class="btn-sm btn-primary" title="New workflow"
-                        @onclick="StartCreate">+ New</button>
+<Gallery TItem="Workflow" @ref="_gallery"
+         Title="Workflows" Noun="workflow"
+         Items="@_all"
+         SearchText="@(w => w.Goal)"
+         CategoryOf="@(w => StatusLabel(w.Status))"
+         OnRefresh="LoadAllAsync"
+         OnSelected="OnCardSelected"
+         EmptyMessage="No workflows yet. Use New workflow to create one."
+         DrawerRich="true"
+         DrawerTitle="@(w => Truncate(w.Goal, 80))"
+         DrawerSubtitle="@(w => $"{StatusLabel(w.Status)} · {Subtitle(w)}")"
+         DrawerIcon="@(_ => IconNames.Workflow)"
+         NewOpen="_isCreating"
+         NewDrawerTitle="New workflow"
+         OnNewClosed="CancelCreateAsync">
+    <HeaderActions>
+        <button class="btn-primary ph-btn" type="button" @onclick="StartCreate"><SovrantIcon Name="@IconNames.Add" StrokeWidth="2.4" />New workflow</button>
+    </HeaderActions>
+    <CardTemplate>
+        <div class="gtop">
+            <span class="gic @StatusTone(context.Status)"><SovrantIcon Name="@IconNames.Workflow" StrokeWidth="2" /></span>
+            <div class="gtt">
+                <div class="gnm">@Truncate(context.Goal, 60)</div>
+                <div class="gsub">@Subtitle(context)</div>
             </div>
         </div>
-
-        <div class="master-search">
-            <input type="text" placeholder="Search workflows..."
-                   @bind="_search" @bind:event="oninput" @bind:after="ApplyFilter" />
-        </div>
-
-        <div class="master-list">
-            @if (_filtered.Count == 0)
+        <div class="gmeta"><span class="cc-status cc-status-@context.Status.ToString().ToLowerInvariant()">@StatusLabel(context.Status)</span></div>
+    </CardTemplate>
+    <BelowGrid>
+        @if (!string.IsNullOrEmpty(_status))
+        {
+            <div class="status-message">@_status</div>
+        }
+    </BelowGrid>
+    <NewDrawerBody>
+        <div class="gmeta">
+            @foreach (var t in StarterGoals)
             {
-                <p class="text-secondary" style="padding:12px;">@EmptyMessage()</p>
+                var goal = t;
+                <button type="button" class="gchip" @onclick="() => _createGoal = goal">@goal</button>
+            }
+        </div>
+        <div class="gov-card orch-form" style="max-width:560px;">
+            <div style="display:flex;flex-direction:column;gap:6px;">
+                <span>Goal</span>
+                <textarea class="gov-field-input" rows="3"
+                          placeholder="Describe what you want accomplished…"
+                          style="width:100%;resize:vertical;"
+                          @bind="_createGoal" @bind:event="oninput"></textarea>
+            </div>
+        </div>
+        <div class="editor-actions">
+            <button class="btn-primary" disabled="@(string.IsNullOrWhiteSpace(_createGoal) || _isGeneratingPlan)" @onclick="ConfirmCreate">Create workflow</button>
+            <button class="btn-outline" disabled="@(string.IsNullOrWhiteSpace(_createGoal) || _isGeneratingPlan)"
+                    title="Ask the model to break this goal into steps you can review and edit before anything runs"
+                    @onclick="GeneratePlanAsync">@(_isGeneratingPlan ? "Generating…" : "Generate plan first")</button>
+        </div>
+    </NewDrawerBody>
+    <DrawerBody>
+        @if (_selected is not null)
+        {
+            <div class="gmeta">
+                <span class="cc-status cc-status-@_selected.Status.ToString().ToLowerInvariant()">@StatusLabel(_selected.Status)</span>
+                @if (_artifactCount > 0)
+                {
+                    <a href="/artifacts" class="gm"><SovrantIcon Name="@IconNames.Attach" Size="13" Class="icon-inline icon-lead" />@_artifactCount artifact@(_artifactCount == 1 ? "" : "s")</a>
+                }
+            </div>
+            <p class="lead">@_selected.Goal</p>
+            <TabStrip Tabs="DetailTabs" Active="@_activeTab" ActiveChanged="@(k => { _activeTab = k; return Task.CompletedTask; })" />
+        @if (_activeTab == "plan")
+        {
+        <div class="orch-detail-section">
+            @if (IsPlanReview)
+            {
+                <p class="text-muted text-sm" style="margin-bottom:8px;">
+                    Awaiting your review. Edit the steps below, then Save, or Resume to run as-is.
+                </p>
+                @for (var i = 0; i < _editableSteps.Count; i++)
+                {
+                    var idx = i;
+                    var step = _editableSteps[idx];
+                    <div class="gov-card" style="margin-bottom:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
+                        <div style="display:flex;gap:8px;align-items:center;">
+                            <span class="text-muted text-sm" style="flex-shrink:0;">@(idx + 1).</span>
+                            <input class="gov-field-input" style="flex:1;" placeholder="Intent"
+                                   value="@step.Intent" @oninput="e => step.Intent = (string)e.Value!" />
+                            <select class="gov-field-input" style="max-width:110px;"
+                                    value="@step.Tier" @onchange="e => step.Tier = (string)e.Value!">
+                                <option value="Standard">Standard</option>
+                                <option value="High">High</option>
+                                <option value="Fast">Fast</option>
+                            </select>
+                            <button class="btn-sm btn-outline" title="Remove step" aria-label="Remove step"
+                                    disabled="@(_editableSteps.Count <= 1)"
+                                    @onclick="() => RemoveStep(idx)"><SovrantIcon Name="@IconNames.Close" Size="12" /></button>
+                        </div>
+                        <input class="gov-field-input" placeholder="Expected outcome"
+                               value="@step.Expected" @oninput="e => step.Expected = (string)e.Value!" />
+                    </div>
+                }
+                <div style="display:flex;gap:8px;margin-top:4px;">
+                    <button class="btn-outline btn-sm" @onclick="AddStep">+ Add step</button>
+                    <button class="btn-primary btn-sm" @onclick="SavePlanAsync" disabled="@_isSavingPlan">
+                        @(_isSavingPlan ? "Saving…" : "Save changes")
+                    </button>
+                </div>
+            }
+            else if (_selectedPlan is null || _selectedPlan.Steps.Count == 0)
+            {
+                <p class="text-muted text-sm">No plan yet.</p>
             }
             else
             {
-                @foreach (var item in _filtered)
+                @foreach (var step in _selectedPlan.Steps)
                 {
-                    <button class="master-item @(ReferenceEquals(item, _selected) && !_isCreating ? "active" : "")"
-                            @onclick="() => Select(item)">
-                        <div class="item-title">
-                            <span class="cc-status cc-status-@item.Status.ToString().ToLowerInvariant()">@item.Status</span>
-                            <span>@Truncate(item.Goal, 48)</span>
+                    <div class="ma-member-card">
+                        <div class="ma-member-info">
+                            <div>
+                                <span class="ma-member-name">@(step.Index + 1). @step.Intent</span>
+                            </div>
+                            <div class="ma-member-meta"><span>@step.ExpectedOutcome</span></div>
                         </div>
-                        <div class="item-subtitle">@Subtitle(item)</div>
-                    </button>
+                        <span class="ma-role-badge">@step.ModelTier</span>
+                    </div>
                 }
             }
         </div>
-    </div>
-
-    <div class="detail-panel">
-        @if (!string.IsNullOrEmpty(_status))
-        {
-            <div class="status-message" style="margin:16px 24px 0;">@_status</div>
         }
 
-        @if (_isCreating)
-        {
-            <!-- ── New Workflow form ─────────────────────────────────── -->
-            <div class="detail-content">
-                <div class="orch-detail-header">
-                    <h2>New Workflow</h2>
-                    <button class="btn-sm btn-outline" @onclick="CancelCreate">Cancel</button>
-                </div>
-                <div class="gov-card orch-form" style="max-width:560px;">
-                    <div style="display:flex;flex-direction:column;gap:6px;">
-                        <span>Goal</span>
-                        <textarea class="gov-field-input" rows="3"
-                                  placeholder="Describe what you want accomplished…"
-                                  style="width:100%;resize:vertical;"
-                                  @bind="_createGoal" @bind:event="oninput"></textarea>
-                    </div>
-                </div>
-                <div style="display:flex;gap:8px;margin-top:12px;align-items:center;">
-                    <button class="btn-primary" style="max-width:180px;"
-                            disabled="@(string.IsNullOrWhiteSpace(_createGoal) || _isGeneratingPlan)"
-                            @onclick="ConfirmCreate">Create Workflow</button>
-                    <button class="btn-outline" style="max-width:200px;"
-                            disabled="@(string.IsNullOrWhiteSpace(_createGoal) || _isGeneratingPlan)"
-                            title="Ask the model to break this goal into steps you can review and edit before anything runs"
-                            @onclick="GeneratePlanAsync">@(_isGeneratingPlan ? "Generating…" : "Generate Plan first")</button>
-                    <button class="btn-outline btn-sm" @onclick="CancelCreate">Cancel</button>
-                </div>
-            </div>
-        }
-        else if (_selected is not null)
-        {
-            <div class="detail-content">
-                <div class="orch-detail-header">
-                    <div>
-                        <span class="cc-status cc-status-@_selected.Status.ToString().ToLowerInvariant()">@_selected.Status</span>
-                        <h2>@_selected.Goal</h2>
-                        @if (_artifactCount > 0)
-                        {
-                            <a href="/artifacts" class="text-muted text-sm" style="display:inline-block;margin-top:4px;"><SovrantIcon Name="@IconNames.Attach" Size="13" Class="icon-inline icon-lead" />@_artifactCount artifact@(_artifactCount == 1 ? "" : "s")</a>
-                        }
-                    </div>
-                    @if (!IsTerminal(_selected.Status))
+            else
+            {
+        <!-- ── Event journal ─────────────────────────────────── -->
+        <div class="orch-detail-section">
+            @if (!string.IsNullOrEmpty(_selected.SessionId))
+            {
+                <a href="@($"/?session={Uri.EscapeDataString(_selected.SessionId)}")" class="btn-outline btn-sm" style="display:inline-flex;margin-bottom:12px;">
+                    <SovrantIcon Name="@IconNames.Chat" Size="14" Class="icon-inline icon-lead" />Open chat session →
+                </a>
+                <p class="text-muted text-sm" style="margin:-8px 0 12px;">
+                    The real back-and-forth for every step happens there. This log is just the structural timeline.
+                </p>
+            }
+            @if (_selectedEvents.Count == 0)
+            {
+                <p class="text-muted text-sm">No events yet.</p>
+            }
+            else
+            {
+                <div class="gov-card" style="padding:8px 16px;">
+                    @foreach (var e in _selectedEvents)
                     {
-                        <button class="btn-sm btn-danger" @onclick="CancelWorkflowAsync">Cancel</button>
-                    }
-                </div>
-
-                <!-- ── Tabs ──────────────────────────────────────────── -->
-                <div class="wf-tabs">
-                    <button class="wf-tab @(_activeTab == "plan" ? "active" : "")" @onclick='() => _activeTab = "plan"'>Plan</button>
-                    <button class="wf-tab @(_activeTab == "journal" ? "active" : "")" @onclick='() => _activeTab = "journal"'>Journal</button>
-                </div>
-
-                @if (_activeTab == "plan")
-                {
-                <div class="orch-detail-section">
-                    @if (IsPlanReview)
-                    {
-                        <p class="text-muted text-sm" style="margin-bottom:8px;">
-                            Awaiting your review. Edit the steps below, then Save, or Resume to run as-is.
-                        </p>
-                        @for (var i = 0; i < _editableSteps.Count; i++)
-                        {
-                            var idx = i;
-                            var step = _editableSteps[idx];
-                            <div class="gov-card" style="margin-bottom:8px;padding:10px 12px;display:flex;flex-direction:column;gap:6px;">
-                                <div style="display:flex;gap:8px;align-items:center;">
-                                    <span class="text-muted text-sm" style="flex-shrink:0;">@(idx + 1).</span>
-                                    <input class="gov-field-input" style="flex:1;" placeholder="Intent"
-                                           value="@step.Intent" @oninput="e => step.Intent = (string)e.Value!" />
-                                    <select class="gov-field-input" style="max-width:110px;"
-                                            value="@step.Tier" @onchange="e => step.Tier = (string)e.Value!">
-                                        <option value="Standard">Standard</option>
-                                        <option value="High">High</option>
-                                        <option value="Fast">Fast</option>
-                                    </select>
-                                    <button class="btn-sm btn-outline" title="Remove step" aria-label="Remove step"
-                                            disabled="@(_editableSteps.Count <= 1)"
-                                            @onclick="() => RemoveStep(idx)"><SovrantIcon Name="@IconNames.Close" Size="12" /></button>
-                                </div>
-                                <input class="gov-field-input" placeholder="Expected outcome"
-                                       value="@step.Expected" @oninput="e => step.Expected = (string)e.Value!" />
-                            </div>
-                        }
-                        <div style="display:flex;gap:8px;margin-top:4px;">
-                            <button class="btn-outline btn-sm" @onclick="AddStep">+ Add step</button>
-                            <button class="btn-primary btn-sm" @onclick="SavePlanAsync" disabled="@_isSavingPlan">
-                                @(_isSavingPlan ? "Saving…" : "Save changes")
-                            </button>
-                        </div>
-                    }
-                    else if (_selectedPlan is null || _selectedPlan.Steps.Count == 0)
-                    {
-                        <p class="text-muted text-sm">No plan yet.</p>
-                    }
-                    else
-                    {
-                        @foreach (var step in _selectedPlan.Steps)
-                        {
-                            <div class="ma-member-card">
-                                <div class="ma-member-info">
-                                    <div>
-                                        <span class="ma-member-name">@(step.Index + 1). @step.Intent</span>
-                                    </div>
-                                    <div class="ma-member-meta"><span>@step.ExpectedOutcome</span></div>
-                                </div>
-                                <span class="ma-role-badge">@step.ModelTier</span>
-                            </div>
-                        }
-                    }
-                </div>
-                }
-                else
-                {
-                <!-- ── Event journal ─────────────────────────────────── -->
-                <div class="orch-detail-section">
-                    @if (!string.IsNullOrEmpty(_selected.SessionId))
-                    {
-                        <a href="@($"/?session={Uri.EscapeDataString(_selected.SessionId)}")" class="btn-outline btn-sm" style="display:inline-flex;margin-bottom:12px;">
-                            <SovrantIcon Name="@IconNames.Chat" Size="14" Class="icon-inline icon-lead" />Open chat session →
-                        </a>
-                        <p class="text-muted text-sm" style="margin:-8px 0 12px;">
-                            The real back-and-forth for every step happens there. This log is just the structural timeline.
-                        </p>
-                    }
-                    @if (_selectedEvents.Count == 0)
-                    {
-                        <p class="text-muted text-sm">No events yet.</p>
-                    }
-                    else
-                    {
-                        <div class="gov-card" style="padding:8px 16px;">
-                            @foreach (var e in _selectedEvents)
-                            {
-                                <div style="display:flex;gap:12px;padding:6px 0;font-size:12px;border-bottom:1px solid var(--surface-border);">
-                                    <span class="text-muted" style="font-family:monospace;flex-shrink:0;white-space:nowrap;">@e.Timestamp.ToLocalTime().ToString("HH:mm:ss")</span>
-                                    <span class="text-secondary">@HumanizeEventType(e.EventType)</span>
-                                </div>
-                            }
+                        <div style="display:flex;gap:12px;padding:6px 0;font-size:12px;border-bottom:1px solid var(--surface-border);">
+                            <span class="text-muted" style="font-family:monospace;flex-shrink:0;white-space:nowrap;">@e.Timestamp.ToLocalTime().ToString("HH:mm:ss")</span>
+                            <span class="text-secondary">@HumanizeEventType(e.EventType)</span>
                         </div>
                     }
                 </div>
-                }
-
-                <!-- ── Actions ───────────────────────────────────────── -->
-                <div class="orch-detail-section" style="display:flex;gap:12px;align-items:center;">
-                    @if (_selected.Status == WorkflowStatus.Running)
-                    {
-                        <span class="text-muted text-sm">Already running — check back, or the scheduler will keep it moving.</span>
-                    }
-                    else if (!IsTerminal(_selected.Status))
-                    {
-                        <button class="btn-primary" style="max-width:180px;"
-                                disabled="@_isRunning"
-                                @onclick="RunNowAsync">
-                            @(_isRunning ? "Running…" : (_selected.Status == WorkflowStatus.AwaitingHuman ? "Resume" : "Run now"))
-                        </button>
-                    }
-                    <button class="btn-outline btn-sm" @onclick="ToggleExport">Export</button>
-                    @if (!IsTerminal(_selected.Status))
-                    {
-                        @* Phase 149 — the model and integrations belong to the run, so they sit beside Run. *@
-                        <span class="run-ctx-spacer"></span><ChatContextChips />
-                    }
-                </div>
-
-                @if (_showExport)
-                {
-                    <div class="orch-run-output" style="margin-top:12px;">
-                        <pre style="white-space:pre-wrap;font-size:12px;margin:0;">@_exportText</pre>
-                    </div>
-                }
-            </div>
+            }
+        </div>
+            }
+            @if (_showExport)
+            {
+                <div class="orch-run-output"><pre style="white-space:pre-wrap;font-size:12px;margin:0;">@_exportText</pre></div>
+            }
         }
-        else
+    </DrawerBody>
+    <DrawerFooter>
+        @if (_selected is not null)
         {
-            <div class="detail-empty">
-                <span class="text-muted">Select a workflow to view details</span>
-            </div>
+            @if (_selected.Status == WorkflowStatus.Running)
+            {
+                <span class="text-muted text-sm">Already running — check back, or the scheduler will keep it moving.</span>
+            }
+            else if (!IsTerminal(_selected.Status))
+            {
+                <ChatContextChips />
+                <button class="btn-primary" disabled="@_isRunning" @onclick="RunNowAsync">
+                    @(_isRunning ? "Running…" : (_selected.Status == WorkflowStatus.AwaitingHuman ? "Resume" : "Run now"))
+                </button>
+            }
+            <button class="btn-outline" @onclick="ToggleExport">@(_showExport ? "Hide export" : "Export")</button>
+            @if (!IsTerminal(_selected.Status))
+            {
+                <button class="btn-danger" @onclick="CancelWorkflowAsync">Cancel workflow</button>
+            }
         }
-    </div>
-</div>
+    </DrawerFooter>
+</Gallery>
 
 @code {
     [Inject] private IWorkflowStore WorkflowStore { get; set; } = default!;
@@ -242,12 +207,21 @@
     [Inject] private ActiveContextService ActiveContext { get; set; } = default!;
     [Inject] private WebSessionService Session { get; set; } = default!;
 
-    private string _search = string.Empty;
+    private Gallery<Workflow>? _gallery;
+    private static readonly string[] StarterGoals =
+    [
+        "Review the repository and write a short architecture summary",
+        "Find and fix the failing tests",
+        "Draft release notes from recent commits",
+    ];
+    private IReadOnlyList<TabStrip.TabItem> DetailTabs => [new("plan", "Plan"), new("journal", "Journal", _selectedEvents.Count)];
+
+    private static string StatusLabel(WorkflowStatus s) => s switch { WorkflowStatus.AwaitingHuman => "Needs review", _ => s.ToString() };
+    private static string StatusTone(WorkflowStatus s) => s switch { WorkflowStatus.Completed => "c-ok", WorkflowStatus.Failed => "c-fail", WorkflowStatus.Cancelled => "c-mut", WorkflowStatus.AwaitingHuman => "c-warn", _ => "c-info" };
     private string _status = string.Empty;
     private string _activeTab = "plan";
 
     private List<Workflow> _all = [];
-    private List<Workflow> _filtered = [];
     private Workflow? _selected;
     private RuntimePlan? _selectedPlan;
     private List<WorkflowEvent> _selectedEvents = [];
@@ -272,6 +246,8 @@
         _selected?.Status == WorkflowStatus.AwaitingHuman
         && !_selectedEvents.Any(e => e.EventType == WorkflowEventTypes.RunStarted);
 
+    private bool IsPlanReviewFor(Workflow w) => w.Status == WorkflowStatus.AwaitingHuman;
+
     private System.Threading.Timer? _pollTimer;
 
     protected override async Task OnInitializedAsync() => await LoadAllAsync();
@@ -283,7 +259,6 @@
         _all = items.OrderByDescending(w => w.CreatedAt).ToList();
         if (_selected is not null)
             _selected = _all.FirstOrDefault(w => w.Id == _selected.Id);
-        ApplyFilter();
         await LoadSelectedDetailAsync();
         UpdatePolling();
     }
@@ -312,16 +287,10 @@
 
     public void Dispose() => _pollTimer?.Dispose();
 
-    private void ApplyFilter()
-    {
-        if (string.IsNullOrWhiteSpace(_search)) { _filtered = _all; return; }
-        var s = _search.Trim();
-        _filtered = _all.Where(w => w.Goal.Contains(s, StringComparison.OrdinalIgnoreCase)).ToList();
-    }
-
-    private async Task Select(Workflow item)
+    private async Task OnCardSelected(Workflow item)
     {
         _isCreating = false;
+        _activeTab = IsPlanReviewFor(item) ? "plan" : _activeTab;
         _showExport = false;
         _selected = item;
         await LoadSelectedDetailAsync();
@@ -367,13 +336,14 @@
     {
         _isCreating = true;
         _selected = null;
+        _gallery?.Close();
         _showExport = false;
         _createGoal = string.Empty;
         _status = string.Empty;
         UpdatePolling();
     }
 
-    private void CancelCreate() => _isCreating = false;
+    private Task CancelCreateAsync() { _isCreating = false; return Task.CompletedTask; }
 
     private async Task ConfirmCreate()
     {
@@ -392,6 +362,7 @@
         await LoadAllAsync();
         _selected = _all.FirstOrDefault(w => w.Id == workflow.Id);
         await LoadSelectedDetailAsync();
+        if (_selected is not null && _gallery is not null) await _gallery.SelectAsync(_selected);
     }
 
     private async Task GeneratePlanAsync()
@@ -414,6 +385,7 @@
             await LoadAllAsync();
             _selected = _all.FirstOrDefault(w => w.Id == workflow.Id);
             await LoadSelectedDetailAsync();
+            if (_selected is not null && _gallery is not null) await _gallery.SelectAsync(_selected);
         }
         catch (Exception ex)
         {
@@ -543,9 +515,6 @@
 
     private static string Truncate(string value, int max) =>
         value.Length <= max ? value : string.Concat(value.AsSpan(0, max - 1), "…");
-
-    private string EmptyMessage() =>
-        string.IsNullOrWhiteSpace(_search) ? "No workflows yet. Click + New to create one." : "No matches.";
 
     private sealed class EditableStep
     {
