@@ -95,8 +95,11 @@ internal static class SwarmRoutes
             // Phase 133 — a swarm started over the API gets its own conversation (id = run id)
             // and an agent_runs row pointing at it, so it shows up in the caller's sidebar.
             var runOwner = swarmContext.UserId ?? WorkspaceIdentity.CurrentUserId;
-            var linkedRun = await StartLinkedRunAsync(runStore, new RunConversationService(sessionStore), runOwner,
-                swarmContext.WorkspaceId ?? WorkspaceIdentity.DefaultPersonalFor(runOwner), swarmContext.ProjectId, request.Prompt, ct);
+            // Phase 154 — filed in the caller's current project and folder (X-Project-Id / X-Folder-Id), else "No project".
+            var folderStore = ctx.RequestServices.GetService<ISessionFolderStore>();
+            var folderId = ctx.Request.Headers["X-Folder-Id"].FirstOrDefault();
+            var linkedRun = await StartLinkedRunAsync(runStore, new RunConversationService(sessionStore, folderStore), runOwner,
+                swarmContext.WorkspaceId ?? WorkspaceIdentity.DefaultPersonalFor(runOwner), swarmContext.ProjectId, folderId, request.Prompt, ct);
 
             // Execute with SSE streaming
             var logger = ctx.RequestServices.GetService<ILoggerFactory>()?.CreateLogger("Sovrant.Server.SwarmRoutes");
@@ -323,12 +326,12 @@ internal static class SwarmRoutes
     /// <summary>Phase 133 — records a <c>swarm</c> run linked to its own new conversation. Best-effort.</summary>
     private static async Task<string?> StartLinkedRunAsync(
         IAgentRunStore runStore, RunConversationService conversations, string owner, string workspaceId,
-        string? projectId, string prompt, CancellationToken ct)
+        string? projectId, string? folderId, string prompt, CancellationToken ct)
     {
         var runId = $"run-{Guid.NewGuid():N}";
         try
         {
-            var linked = await conversations.StartAsync(runId, owner, "Swarm", prompt, ct).ConfigureAwait(false);
+            var linked = await conversations.StartAsync(runId, owner, "Swarm", prompt, projectId, folderId, ct).ConfigureAwait(false);
             await runStore.CreateAsync(new AgentRunRecord(
                 RunId: runId, ParentRunId: null, TeamId: null, MemberId: null,
                 WorkspaceId: workspaceId, ProjectId: projectId, UserId: owner,

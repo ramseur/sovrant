@@ -375,6 +375,14 @@ internal sealed class SessionSummaryDto
     [JsonPropertyName("agent_name")]
     public string? AgentName { get; init; }
 
+    /// <summary>Phase 154 — chat | agent | team | swarm | workflow | webhook.</summary>
+    [JsonPropertyName("kind")]
+    public string Kind { get; init; } = SessionKind.Chat;
+
+    /// <summary>Phase 154 — running | waiting | done | failed | cancelled for a run conversation; null otherwise.</summary>
+    [JsonPropertyName("run_status")]
+    public string? RunStatus { get; init; }
+
     [JsonPropertyName("is_private")]
     public bool IsPrivate { get; init; }
 
@@ -390,6 +398,8 @@ internal sealed class SessionSummaryDto
         FolderId = s.FolderId,
         ProjectId = s.ProjectId,
         AgentName = s.AgentName,
+        Kind = s.Kind,
+        RunStatus = s.RunStatus,
         IsPrivate = s.IsPrivate,
         Labels = (s.Labels ?? []).Select(l => new SessionLabelDto { Text = l.Text, IsActive = l.IsActive }).ToList(),
     };

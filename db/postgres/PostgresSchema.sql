@@ -818,6 +818,14 @@ CREATE INDEX IF NOT EXISTS ix_sessions_folder ON sessions(user_id, folder_id);
 ALTER TABLE agent_runs ADD COLUMN IF NOT EXISTS session_id TEXT;
 CREATE INDEX IF NOT EXISTS ix_agent_runs_session ON agent_runs(session_id);
 
+-- Phase 154 (V051 in SQLite): what a conversation is, and the run status mirrored onto run conversations.
+-- kind: chat | agent | team | swarm | workflow | webhook. run_status: running | waiting | done | failed | cancelled.
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'chat';
+ALTER TABLE sessions ADD COLUMN IF NOT EXISTS run_status TEXT;
+CREATE INDEX IF NOT EXISTS ix_sessions_kind ON sessions(user_id, kind, updated_at);
+UPDATE sessions SET kind = 'webhook' WHERE kind = 'chat' AND session_id LIKE 'webhook:%';
+UPDATE sessions SET kind = 'agent' WHERE kind = 'chat' AND agent_name IS NOT NULL AND agent_name <> '';
+
 -- ── Schema version tracking ───────────────────────────────────────────────────
 
 CREATE TABLE IF NOT EXISTS sovrant_schema_version (

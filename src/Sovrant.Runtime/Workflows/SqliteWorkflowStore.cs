@@ -209,6 +209,21 @@ internal sealed class SqliteWorkflowStore(ISqliteConnectionFactory connectionFac
                 : completedAt.Value.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture));
         cmd.Parameters.AddWithValue("$now", now);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+
+        // Phase 154 — mirror onto the workflow's own conversation. A workflow linked to an existing chat leaves
+        // that chat alone (the chat isn't a 'workflow' conversation, so the update matches no row).
+        using var sid = connection.CreateCommand();
+        sid.CommandText = "SELECT COALESCE(session_id, id), status FROM workflows WHERE id = $id";
+        sid.Parameters.AddWithValue("$id", workflowId);
+        using var r = await sid.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        if (await r.ReadAsync(ct).ConfigureAwait(false))
+        {
+            var sessionId = r.GetString(0);
+            var current = r.GetString(1);
+            await r.CloseAsync().ConfigureAwait(false);
+            await Sovrant.Runtime.Storage.SqliteSessionStore.UpdateRunStatusAsync(
+                connection, sessionId, Sovrant.Runtime.Session.SessionRunStatus.FromRunOrWorkflow(current), ct).ConfigureAwait(false);
+        }
     }
 
     public async Task<WorkflowEvent> AppendEventAsync(

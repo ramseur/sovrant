@@ -116,4 +116,19 @@ public interface ISessionStore
     /// if the session was started without an agent scope.
     /// </summary>
     Task<string?> GetAgentNameAsync(string sessionId, CancellationToken ct = default);
+
+    /// <summary>
+    /// Phase 154 — stamps what this conversation is (<see cref="SessionKind"/>) and, for a run conversation, the
+    /// run's starting <see cref="SessionRunStatus"/>. Creates the row if needed. Providers that don't store a kind
+    /// ignore it (the default), and everything keeps working as a plain chat.
+    /// </summary>
+    Task SetKindAsync(string sessionId, string kind, string? runStatus, string? ownerUserId = null, CancellationToken ct = default) =>
+        Task.CompletedTask;
+
+    /// <summary>
+    /// Phase 154 — mirrors a run's status onto its conversation. Only touches run conversations (never a chat that
+    /// merely launched a run). A no-op where the kind isn't stored.
+    /// </summary>
+    Task SetRunStatusAsync(string sessionId, string runStatus, CancellationToken ct = default) =>
+        Task.CompletedTask;
 }

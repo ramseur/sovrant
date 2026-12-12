@@ -57,8 +57,8 @@ What we are actively working on and shipping next, in priority order.
 | **Proposed** | Phase 150 | Generative UI on OpenUI - charts, tables, forms and chat surfaces from the OpenUI open standard, through the Trust Boundary; React island in Web first, C# port of the language later |
 | **Proposed** | Phase 151 | Retire the workspace Owner role - fold Owner into Admin so there is one top role; migration, permission checks, UI wording on Web, Desktop, Server and SDK |
 | **Proposed** | Phase 152 | Chat and workflow polish - diagram rendering (Mermaid or similar) for agent plans and workflow graphs; message actions (regenerate, edit and branch, export, share) |
-| **Proposed** | Phase 153 | Screen-by-screen UI modernization - shared patterns (page header, card gallery with filters and paging, side drawer, tabbed wide detail, tables, two-column settings with a save bar) applied to Knowledge, Agents, Orchestration, Workflows and every Admin page; Web and Desktop together |
-| **Proposed** | Phase 154 | One session list - chats, agent runs, team runs and workflow runs in one folder-aware list with a History page, identical in every rail mode and on the project page; runs get a project and folder |
+| **Approved** | Phase 153 | Screen-by-screen UI modernization - shared patterns (page header, card gallery with filters and paging, side drawer, tabbed wide detail, tables, two-column settings with a save bar) applied to Knowledge, Agents, Orchestration, Workflows and every Admin page; Web and Desktop together |
+| **Approved** | Phase 154 | One session list - chats, agent runs, team runs and workflow runs in one folder-aware list with a History page, identical in every rail mode and on the project page; runs get a project and folder |
 | **Planned — unscheduled** | Chat composer picker | Pick skills, agents and Knowledge items for a chat from the message box (see "Planned — unscheduled" at the end) |
 | **Planned — unscheduled** | Privacy toggle in the top bar | Once privacy covers documents, agent runs and orchestrations (see "Planned — unscheduled" at the end) |
 | **Planned — unscheduled** | Viewing generated documents | Preview PDFs, Word and PowerPoint files in the app instead of downloading or opening folders (see "Planned — unscheduled" at the end) |
@@ -4641,7 +4641,7 @@ Yes, but only as a community project, not from Thesys. **DeepForgeTech/openui-do
 
 ## Phase 153 — Screen-by-screen UI modernization
 
-**Status:** Proposed (2026-12-12). Mocked in `docs/design/web.html` and `desktop.html` (see "Phase 153" in `docs/design/README.md`); awaiting design approval before any code.
+**Status:** Approved (2026-12-12). Mocked in `docs/design/web.html` and `desktop.html` (see "Phase 153" in `docs/design/README.md`); design approved 2026-12-12; build in progress.
 
 ### Why
 The user pages (Knowledge especially) use a list-and-detail split that suits developers more than everyday users, and most Admin pages centre narrow controls in a wide window. Agents looked plain next to what people expect from a modern app.
@@ -4666,12 +4666,13 @@ The user pages (Knowledge especially) use a list-and-detail split that suits dev
 
 ## Phase 154 — One session list (chats, agent runs, team runs, workflow runs)
 
-**Status:** Proposed (2026-12-12). Decisions agreed: keep the Chat | Agents switch as a navigation filter only; a run started with no folder is filed in "No project"; existing runs appear in History straight away. Awaiting design approval.
+**Status:** Approved (2026-12-12). Decisions agreed: keep the Chat | Agents switch as a navigation filter only; a run started with no folder is filed in "No project"; existing runs appear in History straight away. Design approved 2026-12-12.
 
 ### Why
 Chats live in Recent and project folders, agent runs in a separate "Agent sessions" list, and workflow and team runs elsewhere again. A chat "as an agent" and an agent run are the same kind of thing.
 
 ### What ships
+0. **Data layer (built 2026-12-12)** — V051 adds `sessions.kind` and `sessions.run_status` (stored on the session row because sessions can be on Postgres while runs and workflows stay in SQLite, so kind can't be a cross-store join). Runs already had a conversation row with a project and folder, so no run-table columns were needed: run conversations are now stamped with their kind, mirror their run's status, and are filed in the project and folder they were started from. Postgres mirrors the columns; status mirroring there is Phase 134.
 1. **One list** — chats, agent runs, team runs and workflow runs, each with its own icon; runs show a status dot. Each session sits in exactly one project folder or "No project". The list is identical in Chat and Agents modes.
 2. **Three sizes, one component** — the rail (project, folder and session tree plus Recent), the project page Sessions tab, and a full **History** page with search and filters (kind, status, project, person, date) and paging. Rail and Workflows "History →" links open it.
 3. **Filing runs** — a run started from Agents, Orchestration or Workflows goes to the current project and folder, or "No project".
@@ -4680,7 +4681,7 @@ Chats live in Recent and project folders, agent runs in a separate "Agent sessio
 6. **Both frontends** — a shared session item model in the UI layer; Web first, then Desktop.
 
 ### Cautions
-- **Data model:** runs need a project and folder. Additive, backwards-compatible migration only (never edit existing V0XX files; note in CHANGELOG; Postgres parity under Phase 134). Existing runs stay in "No project".
+- **Data model:** done as V051 (see item 0); the rest of this phase is UI and the History query. Additive, backwards-compatible migration only (never edit existing V0XX files; note in CHANGELOG; Postgres parity under Phase 134). Existing runs stay in "No project".
 - Respect per-record privacy: a private session stays private in History and search.
 - Large histories need server-side paging and search.
 

@@ -52,7 +52,7 @@ public sealed class OldDbUpgradeTests : IAsyncDisposable
         var provider = new SqliteStorageProvider(
             NullLogger<SqliteStorageProvider>.Instance, _dbPath);
         await provider.InitializeAsync();
-        Assert.Equal(50, provider.SchemaVersion);
+        Assert.Equal(51, provider.SchemaVersion);
 
         // ── Verify V005-era data survived ────────────────────────────────
         using var conn = ((ISqliteConnectionFactory)provider).CreateConnection();
@@ -136,7 +136,7 @@ public sealed class OldDbUpgradeTests : IAsyncDisposable
             var provider = new SqliteStorageProvider(
                 NullLogger<SqliteStorageProvider>.Instance, _dbPath);
             await provider.InitializeAsync();
-            Assert.Equal(50, provider.SchemaVersion);
+            Assert.Equal(51, provider.SchemaVersion);
             await provider.DisposeAsync();
         }
         finally
@@ -178,7 +178,7 @@ public sealed class OldDbUpgradeTests : IAsyncDisposable
             var provider = new SqliteStorageProvider(
                 NullLogger<SqliteStorageProvider>.Instance, _dbPath);
             await provider.InitializeAsync();
-            Assert.Equal(50, provider.SchemaVersion);
+            Assert.Equal(51, provider.SchemaVersion);
             await provider.DisposeAsync();
         }
         finally
@@ -207,9 +207,9 @@ public sealed class OldDbUpgradeTests : IAsyncDisposable
         while (r.Read())
             rows.Add((r.GetInt32(0), r.IsDBNull(1) ? null : r.GetString(1)));
 
-        // V001..V005 applied manually (no checksum), V006..V050 applied
+        // V001..V005 applied manually (no checksum), V006..V051 applied
         // by the real runner (with checksum).
-        Assert.Equal(50, rows.Count);
+        Assert.Equal(51, rows.Count);
         Assert.All(rows.Where(x => x.v <= 5), x => Assert.Null(x.c));
         Assert.All(rows.Where(x => x.v >= 6), x => Assert.False(string.IsNullOrEmpty(x.c)));
 
@@ -236,7 +236,7 @@ public sealed class OldDbUpgradeTests : IAsyncDisposable
 
         var provider = new SqliteStorageProvider(NullLogger<SqliteStorageProvider>.Instance, _dbPath);
         await provider.InitializeAsync();
-        Assert.Equal(50, provider.SchemaVersion);
+        Assert.Equal(51, provider.SchemaVersion);
 
         using var c = ((ISqliteConnectionFactory)provider).CreateConnection();
         Assert.Equal("private", Scalar(c, "SELECT visibility FROM projects WHERE project_id = 'p-members'"));
@@ -250,6 +250,59 @@ public sealed class OldDbUpgradeTests : IAsyncDisposable
         Exec(c, "INSERT INTO session_folders (folder_id, owner_user_id, parent_folder_id, name, project_id) VALUES ('f2','alex@example.com',NULL,'research','p-open')");
         Assert.Throws<SqliteException>(() => Exec(c, "INSERT INTO session_folders (folder_id, owner_user_id, parent_folder_id, name, project_id) VALUES ('f3','alex@example.com',NULL,'RESEARCH','p-open')"));
         Assert.Throws<SqliteException>(() => Exec(c, "INSERT INTO session_folders (folder_id, owner_user_id, parent_folder_id, name) VALUES ('f4','alex@example.com',NULL,'RESEARCH')"));
+
+        await provider.DisposeAsync();
+    }
+
+    [Fact]
+    public async Task UpgradeFromV050_BackfillsSessionKindAndRunStatus()
+    {
+        // A V050 install with one of each kind of conversation, plus a chat that merely launched a swarm and a workflow
+        // linked to an existing chat (both stay 'chat').
+        ApplyMigrationsUpTo(50);
+        using (var conn = new SqliteConnection($"Data Source={_dbPath};Mode=ReadWriteCreate"))
+        {
+            conn.Open();
+            Exec(conn, "INSERT INTO users (user_id, role, status, created_at, updated_at) VALUES ('alex@example.com','user','active','2026-01-01T00:00:00Z','2026-01-01T00:00:00Z')");
+            foreach (var id in new[] { "plain", "webhook:github:alex", "swarm-run", "team-run", "adhoc-run", "wf-own", "wf-chat", "agent-chat", "launcher" })
+                Exec(conn, $"INSERT INTO sessions (session_id, user_id) VALUES ('{id}','alex@example.com')");
+            Exec(conn, "UPDATE sessions SET agent_name = 'researcher' WHERE session_id = 'agent-chat'");
+
+            // agent_runs: top-level runs whose id is their conversation, and a run launched from a chat.
+            Exec(conn, "INSERT INTO agent_runs (run_id, workspace_id, user_id, kind, status, session_id) VALUES ('swarm-run','w','alex@example.com','swarm','succeeded','swarm-run')");
+            Exec(conn, "INSERT INTO agent_runs (run_id, workspace_id, user_id, kind, status, session_id) VALUES ('team-run','w','alex@example.com','delegation','running','team-run')");
+            Exec(conn, "INSERT INTO agent_runs (run_id, workspace_id, user_id, kind, status) VALUES ('adhoc-run','w','alex@example.com','adhoc-template','failed')");
+            Exec(conn, "INSERT INTO agent_runs (run_id, workspace_id, user_id, kind, status, session_id) VALUES ('child-run','w','alex@example.com','swarm','running','launcher')");
+
+            // workflows: one owning its conversation, one linked to an existing chat.
+            Exec(conn, "INSERT INTO workflows (id, goal, status, session_id) VALUES ('wf-own','g','awaiting_human','wf-own')");
+            Exec(conn, "INSERT INTO workflows (id, goal, status, session_id) VALUES ('wf-linked','g','running','wf-chat')");
+        }
+
+        var provider = new SqliteStorageProvider(NullLogger<SqliteStorageProvider>.Instance, _dbPath);
+        await provider.InitializeAsync();
+        Assert.Equal(51, provider.SchemaVersion);
+
+        using var c = ((ISqliteConnectionFactory)provider).CreateConnection();
+        string? Kind(string id) => Scalar(c, $"SELECT kind FROM sessions WHERE session_id = '{id}'");
+        string? Status(string id) => Scalar(c, $"SELECT run_status FROM sessions WHERE session_id = '{id}'");
+
+        Assert.Equal("chat", Kind("plain"));
+        Assert.Equal("webhook", Kind("webhook:github:alex"));
+        Assert.Equal("swarm", Kind("swarm-run"));
+        Assert.Equal("team", Kind("team-run"));
+        Assert.Equal("agent", Kind("adhoc-run"));   // an ad-hoc agent run's own conversation
+        Assert.Equal("agent", Kind("agent-chat"));  // a chat bound to an agent
+        Assert.Equal("failed", Status("adhoc-run"));
+        Assert.Equal("workflow", Kind("wf-own"));
+        Assert.Equal("chat", Kind("wf-chat"));    // a workflow linked to a chat does not make it a workflow conversation
+        Assert.Equal("chat", Kind("launcher"));   // a chat that launched a swarm stays a chat
+
+        Assert.Equal("done", Status("swarm-run"));
+        Assert.Equal("running", Status("team-run"));
+        Assert.Equal("waiting", Status("wf-own"));
+        Assert.Null(Status("plain"));
+        Assert.Null(Status("launcher"));
 
         await provider.DisposeAsync();
     }

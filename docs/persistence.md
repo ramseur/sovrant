@@ -1,6 +1,6 @@
 # Sovrant — Persistence Layer
 
-**Phases 32–42.5, 51, 52, 55, 57, 78, 85, 87, 88, 90, 93, 98, 108–116, 123–126, 145** | **Last updated:** 2026-12-11 | **Current schema:** V049
+**Phases 32–42.5, 51, 52, 55, 57, 78, 85, 87, 88, 90, 93, 98, 108–116, 123–126, 145** | **Last updated:** 2026-12-12 | **Current schema:** V051
 
 This document describes how Sovrant stores durable operational data. All persistent state (sessions, memory, audit, credentials, token usage, workspaces, projects, users, knowledge, hooks, MCP/LSP config) is managed by a relational database. Three deployment modes are supported:
 
@@ -114,6 +114,8 @@ Migrations are embedded SQL resources named `V{NNN}__{description}.sql` inside t
 | V047 | `V047__rename_missions_to_workflows.sql` | Renames `missions` → `workflows`, `mission_events` → `workflow_events`, `mission_scratchpad` → `workflow_scratchpad` (plus indexes and the `mission_id` → `workflow_id` FK column) via `ALTER TABLE ... RENAME` — no data loss, one-way (Phase 129) |
 | V048 | `V048__session_folders.sql` | `session_folders` (per-user adjacency-list folder tree: `parent_folder_id` NULL = top level, no cascade; sibling names unique ignoring case via an expression index); adds `sessions.folder_id` (`ON DELETE SET NULL`) and `agent_runs.session_id` (the conversation a run was launched from) (Phase 133) |
 | V049 | `V049__web_sign_ins.sql` | `web_sign_ins` — one row per browser sign-in on Web (only a hash of the cookie token is stored); powers per-browser sign-in, idle/absolute/remember-me expiry and admin revoke. SQLite only for now; under the Postgres backend users and sign-ins stay on SQLite (Phase 145 Part A, Phase 134 Part B) |
+| V050 | `V050__project_visibility_and_folder_projects.sql` | `projects.visibility` (`team` or `private`, backfilled from explicit membership) and `session_folders.project_id` (NULL = the "No project" bucket); the sibling-name index becomes per project (Phase 149). Additive. |
+| V051 | `V051__session_kind_and_run_status.sql` | `sessions.kind` (`chat`, `agent`, `team`, `swarm`, `workflow`, `webhook`; the conversation's origin, so History can filter and page in SQL) and `sessions.run_status` (`running`, `waiting`, `done`, `failed`, `cancelled`; mirrored from the run behind a run conversation, NULL for chats), indexed on `(user_id, kind, updated_at)`. Backfills kind from `agent_runs`, `workflows`, `agent_name` and the `webhook:` id prefix. The Phase 133 sidebar labels are unchanged and still derived live (Phase 154). Additive. |
 
 V008, V009, V022, V035, V037, V044–V046 ship no new tables — they are data backfills or seed inserts. V014–V016, V023–V025, V027–V031, V034, V036, V040–V043 add only columns to existing tables. V047 only renames existing tables and columns. V048 adds one table and two columns. V049 adds one table.
 
@@ -198,7 +200,7 @@ A failing probe flips `db.status` to `"error"` and overall `status` to `"degrade
 
 ## Database Inventory (authoritative)
 
-The current schema spans **49 migrations (V001–V049)**. The tables below reflect the schema as of V043; V044–V049 add no tables except `session_folders` (V048) and `web_sign_ins` (V049) — see the migration table above.
+The current schema spans **51 migrations (V001–V051)**. The tables below reflect the schema as of V043; V044–V051 add no tables except `session_folders` (V048) and `web_sign_ins` (V049) — see the migration table above.
 
 ### Tables by purpose
 
@@ -545,7 +547,7 @@ Because the role is embedded in the JWT by Supabase (from `raw_app_meta_data`), 
 
 | Item | Status |
 |---|---|
-| `db/postgres/PostgresSchema.sql` base schema (V001–V048 parity + V040 backfill; V049 `web_sign_ins` is SQLite-only) | **Done** |
+| `db/postgres/PostgresSchema.sql` base schema (V001–V048 parity + V040 backfill; V049 `web_sign_ins` is SQLite-only; V050 projects is Phase 134; V051 `sessions.kind` / `run_status` columns are in, but runs on Postgres sessions don't mirror their status until Phase 134) | **Done** |
 | `db/supabase/migrations/` Supabase CLI migration with GoTrue mirror triggers + RLS stubs | **Done** |
 | RLS policies for memory privacy at DB layer | Skeleton commented out in Supabase migration — **Planned** to enable |
 | `PostgresTokenService` (mirrors `SqliteTokenService` for standalone Postgres) | **Planned** |
@@ -766,7 +768,7 @@ The persistence layer is exercised by the full solution test suite (**2,627 test
 | `SqliteMemoryStoreTests` | Summaries, patterns, instincts, reinforcement, correction, pruning, owner scoping |
 | `SqliteAuditStoreTests` | Governance events, bash commands, batch writes |
 | `SqliteTokenUsageStoreTests` | Record/aggregate, empty session, cost tracking |
-| `MigrationRunnerTests` | All V001–V049 migrations apply in order; idempotency; expected tables present; backfill behavior |
+| `MigrationRunnerTests` | All V001–V051 migrations apply in order; idempotency; expected tables present; backfill behavior |
 | `SqliteWorkspaceStoreTests` | Workspace CRUD, personal-workspace idempotency, members, invites, config, memory with privacy filtering |
 | `SqliteProjectStoreTests` | Project CRUD, archive/unarchive, open-by-default access, member roles, 3-tier config inheritance |
 | `SqliteUserStoreTests` | Server-generated IDs, validation, duplicate detection, soft-delete, FK preservation, usage aggregation |
@@ -782,7 +784,7 @@ After a fresh install and first run, `~/.sovrant/` contains:
 ```
 ~/.sovrant/
 ├── data/
-│   └── sovrant.db          ← SQLite database — all persistent state (V049 schema)
+│   └── sovrant.db          ← SQLite database — all persistent state (V051 schema)
 │                             sessions, memory, audit, credentials, keystore,
 │                             workspaces, projects, users, knowledge, hooks,
 │                             MCP/LSP config, teams, workflows, swarm, evals
@@ -797,7 +799,7 @@ After a fresh install and first run, `~/.sovrant/` contains:
 Note: `credentials/.keystore` no longer exists on fresh installs (V039 moved the master key into `sovrant.db`'s `keystore` table). Existing installs had the file migrated and deleted on first V039 boot.
 
 A fresh boot with no existing DB produces:
-- `data/sovrant.db` at schema version 49 (V001–V049 applied in order)
+- `data/sovrant.db` at schema version 51 (V001–V051 applied in order)
 - A `users` row for `SOVRANT_USER_ID` (or OS username) via `SeedDefaultUser`
 - A `workspaces` row `ws-personal-{userId}` via `SeedPersonalWorkspace`
 - A `workspace_members` row linking the seeded user as `owner`

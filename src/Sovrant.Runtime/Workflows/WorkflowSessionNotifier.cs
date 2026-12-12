@@ -21,11 +21,14 @@ public sealed partial class WorkflowSessionNotifier
     private static partial void LogNotifyFailed(ILogger logger, string workflowId, string error);
 
     private readonly ISessionStore _sessionStore;
+    private readonly ISessionFolderStore? _folders;
     private readonly ILogger<WorkflowSessionNotifier> _logger;
 
-    public WorkflowSessionNotifier(ISessionStore sessionStore, ILogger<WorkflowSessionNotifier>? logger = null)
+    public WorkflowSessionNotifier(
+        ISessionStore sessionStore, ILogger<WorkflowSessionNotifier>? logger = null, ISessionFolderStore? folders = null)
     {
         _sessionStore = sessionStore ?? throw new ArgumentNullException(nameof(sessionStore));
+        _folders = folders;
         _logger = logger ?? Microsoft.Extensions.Logging.Abstractions.NullLogger<WorkflowSessionNotifier>.Instance;
     }
 
@@ -71,15 +74,47 @@ public sealed partial class WorkflowSessionNotifier
     /// message in it, and re-posting the goal as a synthetic "user" turn
     /// would insert a confusing duplicate into a real conversation.
     /// </summary>
-    public async Task NotifyCreatedAsync(Workflow workflow, CancellationToken ct = default)
+    public Task NotifyCreatedAsync(Workflow workflow, CancellationToken ct = default) =>
+        NotifyCreatedAsync(workflow, folderId: null, ct);
+
+    /// <inheritdoc cref="NotifyCreatedAsync(Workflow, CancellationToken)"/>
+    /// <param name="workflow">The workflow just created.</param>
+    /// <param name="folderId">Phase 154 — the conversation folder (inside the workflow's project) to file its conversation in.</param>
+    /// <param name="ct">Cancellation.</param>
+    public async Task NotifyCreatedAsync(Workflow workflow, string? folderId, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(workflow);
         if (string.IsNullOrEmpty(workflow.SessionId)) return;
+
+        // Phase 154 — a workflow that owns its conversation (session id == workflow id) is a 'workflow' conversation,
+        // filed in the project and folder it was started from. One linked to an existing chat leaves that chat alone.
+        if (string.Equals(workflow.SessionId, workflow.Id, StringComparison.Ordinal))
+            await StampAsync(workflow, folderId, ct).ConfigureAwait(false);
 
         var existing = await _sessionStore.LoadAsync(workflow.SessionId, workflow.OwnerUserId, ct).ConfigureAwait(false);
         if (existing.Count > 0) return;
 
         await PostAsync(workflow, "user", workflow.Goal, ct).ConfigureAwait(false);
+    }
+
+    private async Task StampAsync(Workflow workflow, string? folderId, CancellationToken ct)
+    {
+        try
+        {
+            await _sessionStore.SetKindAsync(
+                workflow.SessionId!, SessionKind.Workflow, SessionRunStatus.Running,
+                workflow.OwnerUserId, ct).ConfigureAwait(false);
+            if (_folders is not null && workflow.OwnerUserId is { } owner && (workflow.ProjectId is not null || folderId is not null))
+                await _folders.MoveConversationAsync(owner, workflow.SessionId!, workflow.ProjectId, folderId, ct).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is SessionFolderException or NotSupportedException)
+        {
+            // Unfiled ("No project") is the safe fallback.
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            LogNotifyFailed(_logger, workflow.Id, ex.Message);
+        }
     }
 
     private async Task PostAsync(Workflow workflow, string role, string content, CancellationToken ct)

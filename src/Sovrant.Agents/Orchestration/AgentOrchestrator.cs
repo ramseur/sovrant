@@ -52,7 +52,8 @@ public sealed partial class AgentOrchestrator : IAgentOrchestrator
         SwarmConfig swarmConfig,
         ILogger<AgentOrchestrator> logger,
         IPMCoordinator? pmCoordinator = null,
-        Sovrant.Runtime.Session.ISessionStore? sessionStore = null)
+        Sovrant.Runtime.Session.ISessionStore? sessionStore = null,
+        Sovrant.Runtime.Session.ISessionFolderStore? folderStore = null)
     {
         ArgumentNullException.ThrowIfNull(swarmOrchestrator);
         ArgumentNullException.ThrowIfNull(decomposer);
@@ -68,7 +69,7 @@ public sealed partial class AgentOrchestrator : IAgentOrchestrator
         _qualityGate = qualityGate;
         _swarmConfig = swarmConfig;
         _pmCoordinator = pmCoordinator;
-        _conversations = sessionStore is null ? null : new Sovrant.Runtime.Session.RunConversationService(sessionStore);
+        _conversations = sessionStore is null ? null : new Sovrant.Runtime.Session.RunConversationService(sessionStore, folderStore);
         _logger = logger;
     }
 
@@ -297,7 +298,7 @@ public sealed partial class AgentOrchestrator : IAgentOrchestrator
             return turnSession;
         if (_conversations is null)
             return null;
-        return await _conversations.StartAsync(runId, request.UserId, KindLabel(mode), request.Goal, ct).ConfigureAwait(false)
+        return await _conversations.StartAsync(runId, request.UserId, KindLabel(mode), request.Goal, request.ProjectId, request.FolderId, ct).ConfigureAwait(false)
             ? runId
             : null;
     }

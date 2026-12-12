@@ -82,6 +82,10 @@ internal sealed class SqliteAgentRunStore(ISqliteConnectionFactory connectionFac
         cmd.Parameters.AddWithValue("$outTok", outputTokens);
         AddDecimalParam(cmd, "$cost", costUsd);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+
+        // Phase 154 — mirror onto the run's own conversation (id == run id), if it has one.
+        await SqliteSessionStore.UpdateRunStatusAsync(
+            conn, runId, Sovrant.Runtime.Session.SessionRunStatus.FromRunOrWorkflow(status), ct).ConfigureAwait(false);
     }
 
     public async Task UpdatePrivacyAsync(string runId, string ownerUserId, bool isPrivate, CancellationToken ct = default)

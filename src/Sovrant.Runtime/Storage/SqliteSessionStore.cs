@@ -36,11 +36,12 @@ internal sealed class SqliteSessionStore(ISqliteConnectionFactory connectionFact
         // recorded owner, which is what makes ownership stable.
         using var ensureCmd = connection.CreateCommand();
         ensureCmd.CommandText = """
-            INSERT OR IGNORE INTO sessions (session_id, user_id, model, started_at, updated_at, is_private)
+            INSERT OR IGNORE INTO sessions (session_id, user_id, model, started_at, updated_at, is_private, kind)
             VALUES ($sid, $uid, $model,
                     strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
                     strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
-                    1)
+                    1,
+                    CASE WHEN $sid LIKE 'webhook:%' THEN 'webhook' ELSE 'chat' END)
             """;
         ensureCmd.Parameters.AddWithValue("$sid", sessionId);
         ensureCmd.Parameters.AddWithValue("$uid", ownerUserId ?? LegacyOwner);
@@ -215,8 +216,9 @@ internal sealed class SqliteSessionStore(ISqliteConnectionFactory connectionFact
             // immediately when the user sends their first message).
             using var ensureCmd = connection.CreateCommand();
             ensureCmd.CommandText = """
-                INSERT OR IGNORE INTO sessions (session_id, user_id, started_at, updated_at, is_private)
-                VALUES ($sid, $uid, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 1)
+                INSERT OR IGNORE INTO sessions (session_id, user_id, started_at, updated_at, is_private, kind)
+                VALUES ($sid, $uid, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 1,
+                        CASE WHEN $sid LIKE 'webhook:%' THEN 'webhook' ELSE 'chat' END)
                 """;
             ensureCmd.Parameters.AddWithValue("$sid", sessionId);
             ensureCmd.Parameters.AddWithValue("$uid", ownerUserId);
@@ -258,11 +260,11 @@ internal sealed class SqliteSessionStore(ISqliteConnectionFactory connectionFact
         using var cmd = connection.CreateCommand();
         if (ownerUserId is null)
         {
-            cmd.CommandText = "SELECT session_id, title, updated_at, user_id, workspace_id, is_private, folder_id, agent_name, project_id FROM sessions ORDER BY updated_at DESC";
+            cmd.CommandText = "SELECT session_id, title, updated_at, user_id, workspace_id, is_private, folder_id, agent_name, project_id, kind, run_status FROM sessions ORDER BY updated_at DESC";
         }
         else
         {
-            cmd.CommandText = "SELECT session_id, title, updated_at, user_id, workspace_id, is_private, folder_id, agent_name, project_id FROM sessions WHERE user_id = $uid ORDER BY updated_at DESC";
+            cmd.CommandText = "SELECT session_id, title, updated_at, user_id, workspace_id, is_private, folder_id, agent_name, project_id, kind, run_status FROM sessions WHERE user_id = $uid ORDER BY updated_at DESC";
             cmd.Parameters.AddWithValue("$uid", ownerUserId);
         }
 
@@ -279,7 +281,9 @@ internal sealed class SqliteSessionStore(ISqliteConnectionFactory connectionFact
                 IsPrivate: !await reader.IsDBNullAsync(5, ct).ConfigureAwait(false) && reader.GetInt64(5) != 0,
                 FolderId: await reader.IsDBNullAsync(6, ct).ConfigureAwait(false) ? null : reader.GetString(6),
                 AgentName: await reader.IsDBNullAsync(7, ct).ConfigureAwait(false) ? null : reader.GetString(7),
-                ProjectId: await reader.IsDBNullAsync(8, ct).ConfigureAwait(false) ? null : reader.GetString(8)));
+                ProjectId: await reader.IsDBNullAsync(8, ct).ConfigureAwait(false) ? null : reader.GetString(8),
+                Kind: await reader.IsDBNullAsync(9, ct).ConfigureAwait(false) ? SessionKind.Chat : reader.GetString(9),
+                RunStatus: await reader.IsDBNullAsync(10, ct).ConfigureAwait(false) ? null : reader.GetString(10)));
         }
         return summaries;
     }
@@ -326,11 +330,12 @@ internal sealed class SqliteSessionStore(ISqliteConnectionFactory connectionFact
         // entries have been appended.
         using var ensureCmd = connection.CreateCommand();
         ensureCmd.CommandText = """
-            INSERT OR IGNORE INTO sessions (session_id, user_id, started_at, updated_at, is_private)
+            INSERT OR IGNORE INTO sessions (session_id, user_id, started_at, updated_at, is_private, kind)
             VALUES ($sid, $uid,
                     strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
                     strftime('%Y-%m-%dT%H:%M:%fZ', 'now'),
-                    1)
+                    1,
+                    CASE WHEN $sid LIKE 'webhook:%' THEN 'webhook' ELSE 'chat' END)
             """;
         ensureCmd.Parameters.AddWithValue("$sid", sessionId);
         ensureCmd.Parameters.AddWithValue("$uid", ownerUserId ?? LegacyOwner);
@@ -457,18 +462,83 @@ internal sealed class SqliteSessionStore(ISqliteConnectionFactory connectionFact
 
         if (ownerUserId is null)
         {
-            cmd.CommandText = "UPDATE sessions SET agent_name = $name WHERE session_id = $sid";
+            cmd.CommandText = "UPDATE sessions SET agent_name = $name, kind = CASE WHEN kind = 'chat' THEN 'agent' ELSE kind END WHERE session_id = $sid";
             cmd.Parameters.AddWithValue("$name", agentName);
             cmd.Parameters.AddWithValue("$sid", sessionId);
         }
         else
         {
-            cmd.CommandText = "UPDATE sessions SET agent_name = $name WHERE session_id = $sid AND user_id = $owner";
+            cmd.CommandText = "UPDATE sessions SET agent_name = $name, kind = CASE WHEN kind = 'chat' THEN 'agent' ELSE kind END WHERE session_id = $sid AND user_id = $owner";
             cmd.Parameters.AddWithValue("$name", agentName);
             cmd.Parameters.AddWithValue("$sid", sessionId);
             cmd.Parameters.AddWithValue("$owner", ownerUserId);
         }
 
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task SetKindAsync(
+        string sessionId,
+        string kind,
+        string? runStatus,
+        string? ownerUserId = null,
+        CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(sessionId);
+        kind = SessionKind.Normalize(kind);
+
+        using var connection = connectionFactory.CreateConnection();
+
+        // Upsert so a run conversation can be stamped before its first entry is appended.
+        using (var ensureCmd = connection.CreateCommand())
+        {
+            ensureCmd.CommandText = """
+                INSERT OR IGNORE INTO sessions (session_id, user_id, started_at, updated_at, is_private)
+                VALUES ($sid, $uid, strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), strftime('%Y-%m-%dT%H:%M:%fZ', 'now'), 1)
+                """;
+            ensureCmd.Parameters.AddWithValue("$sid", sessionId);
+            ensureCmd.Parameters.AddWithValue("$uid", ownerUserId ?? LegacyOwner);
+            await ensureCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            UPDATE sessions SET kind = $kind, run_status = $status
+            WHERE session_id = $sid AND ($owner IS NULL OR user_id = $owner)
+            """;
+        cmd.Parameters.AddWithValue("$kind", kind);
+        cmd.Parameters.AddWithValue("$status", SessionKind.IsRun(kind) && runStatus is not null ? runStatus : DBNull.Value);
+        cmd.Parameters.AddWithValue("$sid", sessionId);
+        cmd.Parameters.AddWithValue("$owner", (object?)ownerUserId ?? DBNull.Value);
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task SetRunStatusAsync(string sessionId, string runStatus, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(sessionId);
+        ArgumentNullException.ThrowIfNull(runStatus);
+
+        using var connection = connectionFactory.CreateConnection();
+        await UpdateRunStatusAsync(connection, sessionId, runStatus, ct).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Mirrors a run's status onto its conversation. Shared with the agent-run and workflow stores, which live in
+    /// the same SQLite database. Only run conversations are touched, so a chat that merely launched a run is left
+    /// alone, and a cancelled run stays cancelled.
+    /// </summary>
+    internal static async Task UpdateRunStatusAsync(
+        Microsoft.Data.Sqlite.SqliteConnection connection, string sessionId, string runStatus, CancellationToken ct)
+    {
+        using var cmd = connection.CreateCommand();
+        cmd.CommandText = """
+            UPDATE sessions SET run_status = $status
+            WHERE session_id = $sid
+              AND kind IN ('agent', 'team', 'swarm', 'workflow')
+              AND (run_status IS NULL OR run_status <> 'cancelled' OR $status = 'cancelled')
+            """;
+        cmd.Parameters.AddWithValue("$status", runStatus);
+        cmd.Parameters.AddWithValue("$sid", sessionId);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 

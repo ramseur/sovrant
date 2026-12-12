@@ -18,8 +18,8 @@ internal sealed class PostgresSessionStore(IPostgresConnectionFactory factory) :
         // DEFAULT 0 only exists for rows that predate V030).
         using var ensureCmd = conn.CreateCommand();
         ensureCmd.CommandText = $"""
-            INSERT INTO sessions (session_id, user_id, model, started_at, updated_at, is_private)
-            VALUES ($1, $2, $3, {UtcNow}, {UtcNow}, 1)
+            INSERT INTO sessions (session_id, user_id, model, started_at, updated_at, is_private, kind)
+            VALUES ($1, $2, $3, {UtcNow}, {UtcNow}, 1, CASE WHEN $1 LIKE 'webhook:%' THEN 'webhook' ELSE 'chat' END)
             ON CONFLICT (session_id) DO UPDATE SET updated_at = {UtcNow}
             """;
         ensureCmd.Parameters.AddWithValue(sessionId);
@@ -160,10 +160,10 @@ internal sealed class PostgresSessionStore(IPostgresConnectionFactory factory) :
         using var conn = factory.CreateConnection();
         using var cmd = conn.CreateCommand();
         if (ownerUserId is null)
-            cmd.CommandText = "SELECT session_id, title, updated_at, user_id, workspace_id, is_private, folder_id, agent_name FROM sessions ORDER BY updated_at DESC";
+            cmd.CommandText = "SELECT session_id, title, updated_at, user_id, workspace_id, is_private, folder_id, agent_name, kind, run_status FROM sessions ORDER BY updated_at DESC";
         else
         {
-            cmd.CommandText = "SELECT session_id, title, updated_at, user_id, workspace_id, is_private, folder_id, agent_name FROM sessions WHERE user_id = $1 ORDER BY updated_at DESC";
+            cmd.CommandText = "SELECT session_id, title, updated_at, user_id, workspace_id, is_private, folder_id, agent_name, kind, run_status FROM sessions WHERE user_id = $1 ORDER BY updated_at DESC";
             cmd.Parameters.AddWithValue(ownerUserId);
         }
         return await ReadSessionItemsAsync(cmd, ct).ConfigureAwait(false);
@@ -298,7 +298,9 @@ internal sealed class PostgresSessionStore(IPostgresConnectionFactory factory) :
                 WorkspaceId: await OptionalStringAsync(reader, "workspace_id", ct).ConfigureAwait(false),
                 IsPrivate: await OptionalFlagAsync(reader, "is_private", ct).ConfigureAwait(false),
                 FolderId: await OptionalStringAsync(reader, "folder_id", ct).ConfigureAwait(false),
-                AgentName: await OptionalStringAsync(reader, "agent_name", ct).ConfigureAwait(false)));
+                AgentName: await OptionalStringAsync(reader, "agent_name", ct).ConfigureAwait(false),
+                Kind: await OptionalStringAsync(reader, "kind", ct).ConfigureAwait(false) ?? SessionKind.Chat,
+                RunStatus: await OptionalStringAsync(reader, "run_status", ct).ConfigureAwait(false)));
         }
         return items;
     }
@@ -327,17 +329,62 @@ internal sealed class PostgresSessionStore(IPostgresConnectionFactory factory) :
         using var cmd = conn.CreateCommand();
         if (ownerUserId is null)
         {
-            cmd.CommandText = "UPDATE sessions SET agent_name = $1 WHERE session_id = $2";
+            cmd.CommandText = "UPDATE sessions SET agent_name = $1, kind = CASE WHEN kind = 'chat' THEN 'agent' ELSE kind END WHERE session_id = $2";
             cmd.Parameters.AddWithValue(agentName);
             cmd.Parameters.AddWithValue(sessionId);
         }
         else
         {
-            cmd.CommandText = "UPDATE sessions SET agent_name = $1 WHERE session_id = $2 AND user_id = $3";
+            cmd.CommandText = "UPDATE sessions SET agent_name = $1, kind = CASE WHEN kind = 'chat' THEN 'agent' ELSE kind END WHERE session_id = $2 AND user_id = $3";
             cmd.Parameters.AddWithValue(agentName);
             cmd.Parameters.AddWithValue(sessionId);
             cmd.Parameters.AddWithValue(ownerUserId);
         }
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task SetKindAsync(string sessionId, string kind, string? runStatus, string? ownerUserId = null, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(sessionId);
+        kind = SessionKind.Normalize(kind);
+
+        using var conn = factory.CreateConnection();
+        using (var ensureCmd = conn.CreateCommand())
+        {
+            ensureCmd.CommandText = $"""
+                INSERT INTO sessions (session_id, user_id, started_at, updated_at, is_private)
+                VALUES ($1, $2, {UtcNow}, {UtcNow}, 1)
+                ON CONFLICT (session_id) DO NOTHING
+                """;
+            ensureCmd.Parameters.AddWithValue(sessionId);
+            ensureCmd.Parameters.AddWithValue(ownerUserId ?? Environment.UserName);
+            await ensureCmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = "UPDATE sessions SET kind = $1, run_status = $2 WHERE session_id = $3 AND ($4::text IS NULL OR user_id = $4)";
+        cmd.Parameters.AddWithValue(kind);
+        cmd.Parameters.AddWithValue(SessionKind.IsRun(kind) && runStatus is not null ? runStatus : DBNull.Value);
+        cmd.Parameters.AddWithValue(sessionId);
+        cmd.Parameters.AddWithValue((object?)ownerUserId ?? DBNull.Value);
+        await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+    }
+
+    public async Task SetRunStatusAsync(string sessionId, string runStatus, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(sessionId);
+        ArgumentNullException.ThrowIfNull(runStatus);
+
+        using var conn = factory.CreateConnection();
+        using var cmd = conn.CreateCommand();
+        cmd.CommandText = """
+            UPDATE sessions SET run_status = $1
+            WHERE session_id = $2
+              AND kind IN ('agent', 'team', 'swarm', 'workflow')
+              AND (run_status IS NULL OR run_status <> 'cancelled' OR $1 = 'cancelled')
+            """;
+        cmd.Parameters.AddWithValue(runStatus);
+        cmd.Parameters.AddWithValue(sessionId);
         await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
     }
 

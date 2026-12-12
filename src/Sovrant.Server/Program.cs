@@ -158,7 +158,7 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(policy =>
     policy
         .WithOrigins(corsOrigins)
         .WithMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
-        .WithHeaders("Content-Type", "Accept", "Authorization", "X-Session-Id", "X-Workspace-Id", "X-Project-Id")
+        .WithHeaders("Content-Type", "Accept", "Authorization", "X-Session-Id", "X-Workspace-Id", "X-Project-Id", "X-Folder-Id")
         .AllowCredentials()));
 
 // Per-session rate limiting — keyed on session_id from the request body or "anonymous".

@@ -144,7 +144,10 @@ public sealed class RemoteSessionStore : ISessionStore
                         .ToList()
                     : [];
                 var projectId = item.TryGetProperty("project_id", out var pj) && pj.ValueKind == JsonValueKind.String ? pj.GetString() : null;
-                summaries.Add(new SessionListItem(id, title, updated, IsPrivate: isPrivate, FolderId: folderId, AgentName: agent, Labels: labels, ProjectId: projectId));
+                // Phase 154 — older servers send neither; they read as a plain chat with no status.
+                var kind = item.TryGetProperty("kind", out var k) && k.ValueKind == JsonValueKind.String ? SessionKind.Normalize(k.GetString()) : SessionKind.Chat;
+                var runStatus = item.TryGetProperty("run_status", out var rs) && rs.ValueKind == JsonValueKind.String ? rs.GetString() : null;
+                summaries.Add(new SessionListItem(id, title, updated, IsPrivate: isPrivate, FolderId: folderId, AgentName: agent, Labels: labels, ProjectId: projectId, Kind: kind, RunStatus: runStatus));
             }
         }
         return summaries;

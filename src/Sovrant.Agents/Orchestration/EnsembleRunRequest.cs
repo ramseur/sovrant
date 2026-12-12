@@ -31,6 +31,12 @@ public sealed class EnsembleRunRequest
     /// <summary>Optional project scope.</summary>
     public string? ProjectId { get; init; }
 
+    /// <summary>
+    /// Phase 154 — the conversation folder (inside <see cref="ProjectId"/>) a run that gets its own conversation is
+    /// filed in. Null files it at the top of the project, or in "No project" when there is no project.
+    /// </summary>
+    public string? FolderId { get; init; }
+
     /// <summary>User who triggered the run.</summary>
     public required string UserId { get; init; }
 

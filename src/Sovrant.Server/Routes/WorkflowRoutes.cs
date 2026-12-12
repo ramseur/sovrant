@@ -49,7 +49,7 @@ internal static class WorkflowRoutes
             var callerId = HttpContextAuthExtensions.GetUserId(ctx);
             var workflow = await store.CreateAsync(
                 req.Goal, req.SessionId, req.WorkspaceId, req.ProjectId, callerId, ct);
-            await sessionNotifier.NotifyCreatedAsync(workflow, ct);
+            await sessionNotifier.NotifyCreatedAsync(workflow, ctx.Request.Headers["X-Folder-Id"].FirstOrDefault(), ct);
             return Results.Json(workflow, s_jsonOptions, statusCode: 201);
         });
 
