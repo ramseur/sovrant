@@ -1,0 +1,178 @@
+@typeparam TItem
+@* Phase 153 — the shared card gallery: header, search, category chips with counts, a paged grid of cards, and a side
+   drawer for the selected card. Search and the chips apply to the whole list, not the visible page, and changing either
+   returns to page 1. This is the client-side form (the page hands over every item); the server-paged lists add a
+   query callback instead (Memory, Documents). *@
+<PageHeader Title="@Title" Subtitle="@CountText" OnRefresh="OnRefresh" Actions="HeaderActions" />
+
+<div class="gwrap">
+    <div class="gtools">
+        <div class="gsearch">
+            <SovrantIcon Name="@Sovrant.Api.Ui.IconNames.Search" StrokeWidth="2" />
+            <input type="search" placeholder="@($"Search {Title.ToLowerInvariant()}…")" aria-label="@($"Search {Title.ToLowerInvariant()}")"
+                   @bind="Query" @bind:event="oninput" @bind:after="OnQueryChanged" />
+        </div>
+        @if (_categories.Count > 0)
+        {
+            <div class="gchips" role="group" aria-label="Category">
+                <button type="button" class="gchip @(_category is null ? "on" : "")" @onclick="() => SetCategory(null)">All<span class="n">@Items.Count</span></button>
+                @foreach (var c in _categories)
+                {
+                    var name = c.Key;
+                    <button type="button" class="gchip @(string.Equals(_category, name, StringComparison.Ordinal) ? "on" : "")" @onclick="() => SetCategory(name)">@name<span class="n">@c.Value</span></button>
+                }
+            </div>
+        }
+    </div>
+
+    <div class="ggrid">
+        @if (_visible.Count == 0)
+        {
+            <div class="gempty">
+                @if (Items.Count == 0)
+                {
+                    @(EmptyContent ?? (RenderFragment)(b => b.AddContent(0, EmptyMessage)))
+                }
+                else
+                {
+                    <div class="h">Nothing matches</div>
+                    <div class="p">Try a different search or category.</div>
+                }
+            </div>
+        }
+        else
+        {
+            @foreach (var item in _page)
+            {
+                var it = item;
+                <div class="gcard @(ReferenceEquals(it, _selected) ? "on" : "")" role="button" tabindex="0"
+                     @onclick="() => Select(it)" @onkeydown="e => OnCardKey(e, it)">
+                    @CardTemplate(it)
+                </div>
+            }
+        }
+    </div>
+
+    <Pager Total="_visible.Count" Page="_pageNumber" PageSize="_pageSize" Noun="@Noun"
+           PageChanged="SetPage" PageSizeChanged="SetPageSize" />
+
+    <SideDrawer Open="_selected is not null" Title="@(_selected is null ? "" : DrawerTitle(_selected))"
+                Subtitle="@(_selected is null || DrawerSubtitle is null ? null : DrawerSubtitle(_selected))"
+                SubtitleIsCode="@DrawerSubtitleIsCode"
+                Icon="@(_selected is null || DrawerIcon is null ? null : DrawerIcon(_selected))"
+                Wide="@DrawerWide" OnClose="CloseDrawer"
+                Footer="@(_selected is null || DrawerFooter is null ? null : DrawerFooter(_selected))">
+        @if (_selected is not null && DrawerBody is not null)
+        {
+            @DrawerBody(_selected)
+        }
+    </SideDrawer>
+</div>
+
+@code {
+    private string _query = string.Empty;
+    private string? _category;
+    private int _pageNumber = 1;
+    private int _pageSize = 12;
+    private TItem? _selected;
+    private List<TItem> _visible = [];
+    private List<TItem> _page = [];
+    private Dictionary<string, int> _categories = new(StringComparer.Ordinal);
+
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>What one item is called, singular and lower-case ("skill"), for the count line.</summary>
+    [Parameter, EditorRequired] public string Noun { get; set; } = "item";
+
+    [Parameter, EditorRequired] public IReadOnlyList<TItem> Items { get; set; } = [];
+
+    /// <summary>The category an item belongs to; leave unset for no category chips.</summary>
+    [Parameter] public Func<TItem, string?>? CategoryOf { get; set; }
+
+    /// <summary>The text search looks in (name, description, trigger…).</summary>
+    [Parameter, EditorRequired] public Func<TItem, string> SearchText { get; set; } = _ => string.Empty;
+
+    /// <summary>Sort key; items are shown in this order (case-insensitive). Unset keeps the order given.</summary>
+    [Parameter] public Func<TItem, string>? SortKey { get; set; }
+
+    [Parameter, EditorRequired] public RenderFragment<TItem> CardTemplate { get; set; } = default!;
+    [Parameter, EditorRequired] public Func<TItem, string> DrawerTitle { get; set; } = _ => string.Empty;
+    [Parameter] public Func<TItem, string?>? DrawerSubtitle { get; set; }
+    [Parameter] public bool DrawerSubtitleIsCode { get; set; }
+    [Parameter] public Func<TItem, string?>? DrawerIcon { get; set; }
+    [Parameter] public bool DrawerWide { get; set; }
+    [Parameter] public RenderFragment<TItem>? DrawerBody { get; set; }
+    [Parameter] public RenderFragment<TItem>? DrawerFooter { get; set; }
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter] public RenderFragment? EmptyContent { get; set; }
+    [Parameter] public string EmptyMessage { get; set; } = "Nothing here yet.";
+    [Parameter] public EventCallback OnRefresh { get; set; }
+
+    private string Query
+    {
+        get => _query;
+        set => _query = value ?? string.Empty;
+    }
+
+    private string CountText => Items.Count == 1 ? $"1 {Noun}" : $"{Items.Count} {Noun}s";
+
+    protected override void OnParametersSet() => Recompute(keepPage: true);
+
+    private void Recompute(bool keepPage)
+    {
+        _categories = CategoryOf is null
+            ? new(StringComparer.Ordinal)
+            : Items.Select(CategoryOf).Where(c => !string.IsNullOrEmpty(c))
+                .GroupBy(c => c!, StringComparer.Ordinal)
+                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .ToDictionary(g => g.Key, g => g.Count(), StringComparer.Ordinal);
+        if (_category is not null && !_categories.ContainsKey(_category))
+            _category = null;
+
+        IEnumerable<TItem> q = Items;
+        if (_category is not null && CategoryOf is not null)
+            q = q.Where(i => string.Equals(CategoryOf(i), _category, StringComparison.Ordinal));
+        var needle = _query.Trim();
+        if (needle.Length > 0)
+            q = q.Where(i => SearchText(i).Contains(needle, StringComparison.OrdinalIgnoreCase));
+        if (SortKey is not null)
+            q = q.OrderBy(SortKey, StringComparer.OrdinalIgnoreCase);
+        _visible = q.ToList();
+
+        var pages = Math.Max(1, (int)Math.Ceiling(_visible.Count / (double)_pageSize));
+        _pageNumber = keepPage ? Math.Min(_pageNumber, pages) : 1;
+        _page = _visible.Skip((_pageNumber - 1) * _pageSize).Take(_pageSize).ToList();
+        if (_selected is not null && !Items.Contains(_selected))
+            _selected = default;
+    }
+
+    private void OnQueryChanged() => Recompute(keepPage: false);
+
+    private void SetCategory(string? category)
+    {
+        _category = category;
+        Recompute(keepPage: false);
+    }
+
+    private void SetPage(int page)
+    {
+        _pageNumber = page;
+        Recompute(keepPage: true);
+    }
+
+    private void SetPageSize(int size)
+    {
+        _pageSize = size;
+        Recompute(keepPage: false);
+    }
+
+    private void Select(TItem item) => _selected = item;
+
+    private void CloseDrawer() => _selected = default;
+
+    private void OnCardKey(KeyboardEventArgs e, TItem item)
+    {
+        if (e.Key is "Enter" or " ")
+            Select(item);
+    }
+}

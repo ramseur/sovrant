@@ -2,6 +2,8 @@
 @using Sovrant.Tools.Skills
 @using Sovrant.Web.Components.Shared
 @using Sovrant.Web.Services
+@using Sovrant.Api.Ui
+@inject NavigationManager Nav
 @using Markdig
 @inject WebSessionService Session
 
@@ -17,85 +19,100 @@
 }
 else
 {
-    <MasterDetailLayout TItem="SkillItem"
-                        Title="Skills"
-                        ItemCount="@_filtered.Count"
-                        Items="@_filtered"
-                        SelectedItem="@_selected"
-                        EmptyMessage="No skills registered."
-                        OnRefresh="Reload"
-                        OnItemSelected="@(s => { _selected = s; return Task.CompletedTask; })"
-                        OnSearch="Search">
+    <Gallery TItem="SkillItem"
+             Title="Skills" Noun="skill"
+             Items="@_all"
+             SearchText="@(s => $"{s.Name} {s.Description} {s.Trigger}")"
+             SortKey="@(s => s.Name)"
+             CategoryOf="@CategoryOf"
+             OnRefresh="Reload"
+             EmptyMessage="No skills registered."
+             DrawerTitle="@(s => s.Name)"
+             DrawerSubtitle="@(s => string.IsNullOrEmpty(s.Trigger) ? null : s.Trigger)"
+             DrawerSubtitleIsCode="true"
+             DrawerIcon="@(_ => IconNames.Knowledge)">
         <HeaderActions>
             @if (Session.IsAdmin)
             {
-                <button class="btn-outline btn-sm" @onclick="StartNew">+ New</button>
+                <button class="btn-primary ph-btn" type="button" @onclick="StartNew"><SovrantIcon Name="@IconNames.Add" StrokeWidth="2.4" />New skill</button>
             }
         </HeaderActions>
-        <ItemTemplate>
-            <div class="item-title">
-                @context.Name
-                @if (context.Tier == SkillTier.Global)
-                {
-                    <span class="tier-badge tier-user" title="User template">user</span>
-                }
-                else if (context.Tier == SkillTier.Project)
-                {
-                    <span class="tier-badge tier-project" title="Project template">project</span>
-                }
-            </div>
-            <div class="item-subtitle">
-                @if (!string.IsNullOrEmpty(context.Trigger))
-                {
-                    <code>@context.Trigger</code>
-                    <span> &middot; </span>
-                }
-                @context.AgentCount agents &middot; @context.ToolCount tools
-            </div>
-        </ItemTemplate>
-        <DetailTemplate>
-            <div class="detail-content">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-                    <h2 style="margin:0;">@context.Name</h2>
-                    @if (Session.IsAdmin)
-                    {
-                        <div style="display:flex;gap:8px;">
-                            <button class="btn-outline btn-sm" @onclick="@(() => StartEdit(context, false))">Edit</button>
-                            <button class="btn-outline btn-sm" @onclick="@(() => StartDuplicate(context))">Duplicate</button>
-                            @if (context.SourcePath is not null)
-                            {
-                                <button class="btn-outline btn-sm" style="color:var(--color-danger,#ef4444);" @onclick="@(() => DeleteAsync(context))">Delete</button>
-                            }
-                        </div>
-                    }
-                </div>
-                <p class="text-secondary">@context.Description</p>
-                <div class="detail-meta">
+        <CardTemplate>
+            <div class="gtop">
+                <span class="gic"><SovrantIcon Name="@IconNames.Knowledge" StrokeWidth="2" /></span>
+                <div class="gtt">
+                    <div class="gnm">@context.Name</div>
                     @if (!string.IsNullOrEmpty(context.Trigger))
                     {
-                        <span>Trigger: <code>@context.Trigger</code></span>
+                        <div class="gsub">@context.Trigger</div>
                     }
-                    <span>Agents: @(context.AgentCount > 0 ? string.Join(", ", context.Agents) : "None")</span>
-                    <span>Tools: @(context.ToolCount > 0 ? string.Join(", ", context.Tools) : "None")</span>
                 </div>
-                @if (!string.IsNullOrEmpty(context.Body))
+                @if (context.Tier != SkillTier.BuiltIn)
                 {
-                    <h3>Workflow</h3>
-                    <div class="message-markdown">
-                        @((MarkupString)Markdown.ToHtml(context.Body, _pipeline))
-                    </div>
+                    <span class="tier-badge @(context.Tier == SkillTier.Project ? "tier-project" : "tier-user")">@(context.Tier == SkillTier.Project ? "project" : "yours")</span>
                 }
             </div>
-        </DetailTemplate>
-    </MasterDetailLayout>
+            <div class="gdesc">@context.Description</div>
+            <div class="gmeta">
+                <span class="gm">@Plural(context.AgentCount, "agent")</span>
+                <span class="gm">@Plural(context.ToolCount, "tool")</span>
+                @if (!Session.IsAdmin && !string.IsNullOrEmpty(context.Trigger))
+                {
+                    <span class="use">Use in chat →</span>
+                }
+            </div>
+        </CardTemplate>
+        <DrawerBody>
+            <p class="lead">@context.Description</p>
+            @if (!string.IsNullOrEmpty(context.Body))
+            {
+                <div>
+                    <h5>How it works</h5>
+                    <div class="message-markdown">@((MarkupString)Markdown.ToHtml(context.Body, _pipeline))</div>
+                </div>
+            }
+            @if (context.Agents.Count > 0)
+            {
+                <div><h5>Used by</h5><div class="gmeta">@foreach (var a in context.Agents) { <span class="gm">@a</span> }</div></div>
+            }
+            @if (context.Tools.Count > 0)
+            {
+                <div><h5>Tools</h5><div class="gmeta">@foreach (var t in context.Tools) { <span class="gm">@t</span> }</div></div>
+            }
+            <div>
+                <h5>Details</h5>
+                <dl class="gdkv">
+                    <dt>Kind</dt><dd>Skill</dd>
+                    <dt>Source</dt><dd>@SourceText(context)</dd>
+                </dl>
+            </div>
+        </DrawerBody>
+        <DrawerFooter>
+            @if (!string.IsNullOrEmpty(context.Trigger))
+            {
+                <button class="btn-primary ph-btn" type="button" @onclick="() => UseInChat(context)">Use in chat</button>
+            }
+            @if (Session.IsAdmin)
+            {
+                <button class="btn-outline" type="button" @onclick="@(() => StartEdit(context, false))">Edit</button>
+                <button class="btn-outline" type="button" @onclick="@(() => StartDuplicate(context))">Copy as new</button>
+                @if (context.SourcePath is not null)
+                {
+                    <button class="btn-outline" type="button" style="color:var(--status-fail);" @onclick="@(() => DeleteAsync(context))">Delete</button>
+                }
+            }
+            else
+            {
+                <span class="note">Managed by your admin</span>
+            }
+        </DrawerFooter>
+    </Gallery>
 }
 
 @code {
     [Inject] private SkillRegistry SkillRegistry { get; set; } = default!;
 
     private List<SkillItem> _all = [];
-    private List<SkillItem> _filtered = [];
-    private SkillItem? _selected;
     private EditorState? _editing;
 
     private static readonly MarkdownPipeline _pipeline = new MarkdownPipelineBuilder()
@@ -135,18 +152,26 @@ else
                     SourcePath = src?.Path,
                 };
             }).ToList();
-        _filtered = _all;
     }
 
-    private void Search(string text)
+    private static string? CategoryOf(SkillItem s) => s.Tier switch
     {
-        _filtered = string.IsNullOrWhiteSpace(text)
-            ? _all
-            : _all.Where(s =>
-                s.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                s.Description.Contains(text, StringComparison.OrdinalIgnoreCase)
-            ).ToList();
-    }
+        SkillTier.BuiltIn => "Built-in",
+        SkillTier.Project => "Project",
+        _ => "Yours",
+    };
+
+    private static string Plural(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
+
+    private static string SourceText(SkillItem s) => s.Tier switch
+    {
+        SkillTier.BuiltIn => "Built in to Sovrant",
+        SkillTier.Project => "Project skill",
+        _ => "Managed by your admin",
+    };
+
+    private void UseInChat(SkillItem s) =>
+        Nav.NavigateTo($"/chat?prompt={Uri.EscapeDataString(s.Trigger + " ")}");
 
     private void StartNew()
     {
@@ -199,7 +224,6 @@ else
         if (item.SourcePath is null || !Session.IsAdmin) return Task.CompletedTask;
         var slug = Path.GetFileNameWithoutExtension(item.SourcePath);
         SkillRegistry.DeleteGlobal(slug);
-        if (_selected == item) _selected = null;
         Reload();
         return Task.CompletedTask;
     }

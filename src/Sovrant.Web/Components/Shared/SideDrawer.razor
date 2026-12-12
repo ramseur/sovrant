@@ -1,0 +1,73 @@
+@* Phase 153 — the shared side drawer: opens over the right edge of the page it is placed in, leaving the page visible
+   behind a scrim. Esc and the scrim close it. Place it inside a `position: relative` container (`.gwrap`). *@
+@if (Open)
+{
+    <div class="gscrim" @onclick="Close"></div>
+    <aside class="gdrawer @(Wide ? "wide" : "")" role="dialog" aria-label="@Title" tabindex="-1" @ref="_root" @onkeydown="OnKey">
+        <div class="gdhead">
+            @if (!string.IsNullOrEmpty(Icon))
+            {
+                <span class="gic @Tone"><SovrantIcon Name="@Icon" StrokeWidth="2" /></span>
+            }
+            <div class="gdtitle">
+                <h3>@Title</h3>
+                @if (!string.IsNullOrEmpty(Subtitle))
+                {
+                    <div class="gsub @(SubtitleIsCode ? "" : "plain")">@Subtitle</div>
+                }
+            </div>
+            <button class="gdclose" type="button" aria-label="Close" @onclick="Close"><SovrantIcon Name="@Sovrant.Api.Ui.IconNames.Close" StrokeWidth="2" /></button>
+        </div>
+        <div class="gdbody">@ChildContent</div>
+        @if (Footer is not null)
+        {
+            <div class="gdfoot">@Footer</div>
+        }
+    </aside>
+}
+
+@code {
+    private ElementReference _root;
+    private bool _focusPending;
+
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>Render the subtitle in the monospace "slash command" style.</summary>
+    [Parameter] public bool SubtitleIsCode { get; set; }
+
+    /// <summary>An <see cref="Sovrant.Api.Ui.IconNames"/> value for the tile beside the title.</summary>
+    [Parameter] public string? Icon { get; set; }
+
+    /// <summary>Tile colour: empty (brand), c-ok, c-warn, c-fail, c-info or c-mut.</summary>
+    [Parameter] public string Tone { get; set; } = string.Empty;
+
+    [Parameter] public bool Wide { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+    [Parameter] public RenderFragment? Footer { get; set; }
+    [Parameter] public EventCallback OnClose { get; set; }
+
+    private Task Close() => OnClose.InvokeAsync();
+
+    private Task OnKey(KeyboardEventArgs e) => e.Key == "Escape" ? Close() : Task.CompletedTask;
+
+    protected override void OnParametersSet()
+    {
+        if (Open && !_wasOpen)
+            _focusPending = true;
+        _wasOpen = Open;
+    }
+
+    private bool _wasOpen;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        // Move focus into the drawer when it opens so Esc works without a click.
+        if (_focusPending && Open)
+        {
+            _focusPending = false;
+            await _root.FocusAsync();
+        }
+    }
+}

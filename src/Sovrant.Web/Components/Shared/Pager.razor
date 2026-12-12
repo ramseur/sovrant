@@ -1,0 +1,83 @@
+@* Phase 153 — the shared pager: "13-24 of 44", a per-page choice, and Previous / numbered / Next. A list that fits one
+   page shows only the count. The page is 1-based. *@
+@if (Total > 0)
+{
+    <div class="gpager">
+        <span>@Summary</span>
+        <span class="gsp"></span>
+        @if (Total > PageSizes.Min())
+        {
+            <label class="gpp">Per page
+                <select @onchange="OnSizeChanged" aria-label="Items per page">
+                    @foreach (var s in PageSizes)
+                    {
+                        <option value="@s" selected="@(s == PageSize)">@s</option>
+                    }
+                </select>
+            </label>
+            <button class="gpg" type="button" disabled="@(Page <= 1)" @onclick="() => Go(Page - 1)">Previous</button>
+            @foreach (var p in Numbers())
+            {
+                if (p == 0)
+                {
+                    <span class="gap">…</span>
+                }
+                else
+                {
+                    <button class="gpg @(p == Page ? "on" : "")" type="button" aria-current="@(p == Page ? "page" : null)" @onclick="() => Go(p)">@p</button>
+                }
+            }
+            <button class="gpg" type="button" disabled="@(Page >= Pages)" @onclick="() => Go(Page + 1)">Next</button>
+        }
+    </div>
+}
+
+@code {
+    [Parameter] public int Total { get; set; }
+    [Parameter] public int Page { get; set; } = 1;
+    [Parameter] public int PageSize { get; set; } = 12;
+    [Parameter] public IReadOnlyList<int> PageSizes { get; set; } = [12, 24, 48];
+
+    /// <summary>What one item is called ("skill"), for the single-page "N items" line.</summary>
+    [Parameter] public string Noun { get; set; } = "item";
+
+    [Parameter] public EventCallback<int> PageChanged { get; set; }
+    [Parameter] public EventCallback<int> PageSizeChanged { get; set; }
+
+    private int Pages => Math.Max(1, (int)Math.Ceiling(Total / (double)PageSize));
+
+    private string Summary
+    {
+        get
+        {
+            if (Total <= PageSize)
+                return Total == 1 ? $"1 {Noun}" : $"{Total} {Noun}s";
+            var from = (Page - 1) * PageSize + 1;
+            var to = Math.Min(Total, Page * PageSize);
+            return $"{from}-{to} of {Total}";
+        }
+    }
+
+    /// <summary>Page numbers to show, with 0 standing for a gap: 1 … 4 5 6 … 20.</summary>
+    private IEnumerable<int> Numbers()
+    {
+        var pages = Pages;
+        if (pages <= 7)
+        {
+            for (var i = 1; i <= pages; i++) yield return i;
+            yield break;
+        }
+        yield return 1;
+        var start = Math.Max(2, Page - 1);
+        var end = Math.Min(pages - 1, Page + 1);
+        if (start > 2) yield return 0;
+        for (var i = start; i <= end; i++) yield return i;
+        if (end < pages - 1) yield return 0;
+        yield return pages;
+    }
+
+    private Task Go(int page) => PageChanged.InvokeAsync(Math.Clamp(page, 1, Pages));
+
+    private Task OnSizeChanged(ChangeEventArgs e) =>
+        int.TryParse(e.Value?.ToString(), out var size) && size > 0 ? PageSizeChanged.InvokeAsync(size) : Task.CompletedTask;
+}

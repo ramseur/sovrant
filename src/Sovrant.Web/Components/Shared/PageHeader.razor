@@ -1,0 +1,29 @@
+@* Phase 153 — the shared page header: title, a plain count line, one primary action, Refresh. *@
+<div class="ph">
+    <div>
+        <h2>@Title</h2>
+        @if (!string.IsNullOrEmpty(Subtitle))
+        {
+            <div class="ph-sub">@Subtitle</div>
+        }
+    </div>
+    <div class="ph-acts">
+        @Actions
+        @if (OnRefresh.HasDelegate)
+        {
+            <button class="btn-ghost" type="button" @onclick="OnRefresh"><SovrantIcon Name="@Sovrant.Api.Ui.IconNames.Refresh" />Refresh</button>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+
+    /// <summary>A plain count line such as "9 skills".</summary>
+    [Parameter] public string? Subtitle { get; set; }
+
+    /// <summary>The primary action (a <c>btn-primary ph-btn</c> button), shown to the people allowed to use it.</summary>
+    [Parameter] public RenderFragment? Actions { get; set; }
+
+    [Parameter] public EventCallback OnRefresh { get; set; }
+}
