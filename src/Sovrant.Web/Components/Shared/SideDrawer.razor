@@ -3,7 +3,7 @@
 @if (Open)
 {
     <div class="gscrim" @onclick="Close"></div>
-    <aside class="gdrawer @(Wide ? "wide" : "")" role="dialog" aria-label="@Title" tabindex="-1" @ref="_root" @onkeydown="OnKey">
+    <aside class="gdrawer @(Wide ? "wide" : "") @(Rich ? "rich" : "") @(Rich && _full ? "full" : "")" role="dialog" aria-label="@Title" tabindex="-1" @ref="_root" @onkeydown="OnKey">
         <div class="gdhead">
             @if (!string.IsNullOrEmpty(Icon))
             {
@@ -16,7 +16,11 @@
                     <div class="gsub @(SubtitleIsCode ? "" : "plain")">@Subtitle</div>
                 }
             </div>
-            <button class="gdclose" type="button" aria-label="Close" @onclick="Close"><SovrantIcon Name="@Sovrant.Api.Ui.IconNames.Close" StrokeWidth="2" /></button>
+            @if (Rich)
+            {
+                <button class="gdclose gdexpand" type="button" aria-label="@(_full ? "Shrink panel" : "Expand panel")" aria-pressed="@_full" @onclick="() => _full = !_full"><SovrantIcon Name="@Sovrant.Api.Ui.IconNames.Expand" StrokeWidth="2" /></button>
+            }
+            <button class="gdclose @(Rich ? "gdclose-after" : "")" type="button" aria-label="Close" @onclick="Close"><SovrantIcon Name="@Sovrant.Api.Ui.IconNames.Close" StrokeWidth="2" /></button>
         </div>
         <div class="gdbody">@ChildContent</div>
         @if (Footer is not null)
@@ -44,6 +48,9 @@
     [Parameter] public string Tone { get; set; } = string.Empty;
 
     [Parameter] public bool Wide { get; set; }
+
+    /// <summary>The wide tabbed detail panel (about 1040px) with an expand-to-full-width button, for rich items.</summary>
+    [Parameter] public bool Rich { get; set; }
     [Parameter] public RenderFragment? ChildContent { get; set; }
     [Parameter] public RenderFragment? Footer { get; set; }
     [Parameter] public EventCallback OnClose { get; set; }
@@ -55,11 +62,15 @@
     protected override void OnParametersSet()
     {
         if (Open && !_wasOpen)
+        {
             _focusPending = true;
+            _full = false;
+        }
         _wasOpen = Open;
     }
 
     private bool _wasOpen;
+    private bool _full;
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {

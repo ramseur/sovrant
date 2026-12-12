@@ -1,3 +1,4 @@
+@using Sovrant.Api.Ui
 @typeparam TItem
 @* Phase 153 — the shared card gallery: header, search, category chips with counts, a paged grid of cards, and a side
    drawer for the selected card. Search and the chips apply to the whole list, not the visible page, and changing either
@@ -56,11 +57,20 @@
     <Pager Total="_visible.Count" Page="_pageNumber" PageSize="_pageSize" Noun="@Noun"
            PageChanged="SetPage" PageSizeChanged="SetPageSize" />
 
-    <SideDrawer Open="_selected is not null" Title="@(_selected is null ? "" : DrawerTitle(_selected))"
+    @if (BelowGrid is not null)
+    {
+        <div class="gbelow">@BelowGrid</div>
+    }
+
+    <SideDrawer Open="@NewOpen" Title="@NewDrawerTitle" Icon="@IconNames.Add" Rich="@DrawerRich" Wide="@(DrawerWide && !DrawerRich)" OnClose="CloseNew">
+        @NewDrawerBody
+    </SideDrawer>
+
+    <SideDrawer Open="_selected is not null && !NewOpen" Title="@(_selected is null ? "" : DrawerTitle(_selected))"
                 Subtitle="@(_selected is null || DrawerSubtitle is null ? null : DrawerSubtitle(_selected))"
                 SubtitleIsCode="@DrawerSubtitleIsCode"
                 Icon="@(_selected is null || DrawerIcon is null ? null : DrawerIcon(_selected))"
-                Wide="@DrawerWide" OnClose="CloseDrawer"
+                Wide="@(DrawerWide && !DrawerRich)" Rich="@DrawerRich" OnClose="CloseDrawer"
                 Footer="@(_selected is null || DrawerFooter is null ? null : DrawerFooter(_selected))">
         @if (_selected is not null && DrawerBody is not null)
         {
@@ -101,6 +111,18 @@
     [Parameter] public bool DrawerSubtitleIsCode { get; set; }
     [Parameter] public Func<TItem, string?>? DrawerIcon { get; set; }
     [Parameter] public bool DrawerWide { get; set; }
+
+    /// <summary>Use the wide tabbed detail panel (with an expand button) for rich items.</summary>
+    [Parameter] public bool DrawerRich { get; set; }
+
+    /// <summary>Shown in the drawer, with no item selected, while <see cref="NewOpen"/> is true (the "New ..." form).</summary>
+    [Parameter] public RenderFragment? NewDrawerBody { get; set; }
+    [Parameter] public string NewDrawerTitle { get; set; } = "New";
+    [Parameter] public bool NewOpen { get; set; }
+    [Parameter] public EventCallback OnNewClosed { get; set; }
+
+    /// <summary>Content between the grid and the pager (for example a collapsible "recent runs" list).</summary>
+    [Parameter] public RenderFragment? BelowGrid { get; set; }
     [Parameter] public RenderFragment<TItem>? DrawerBody { get; set; }
     [Parameter] public RenderFragment<TItem>? DrawerFooter { get; set; }
     [Parameter] public RenderFragment? HeaderActions { get; set; }
@@ -168,6 +190,14 @@
         _pageSize = size;
         Recompute(keepPage: false);
     }
+
+    /// <summary>Opens the drawer on <paramref name="item"/> from code (after a save, for example).</summary>
+    public async Task SelectAsync(TItem item) => await Select(item);
+
+    /// <summary>Closes the drawer from code.</summary>
+    public void Close() => _selected = default;
+
+    private Task CloseNew() => OnNewClosed.InvokeAsync();
 
     private async Task Select(TItem item)
     {

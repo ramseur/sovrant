@@ -1,0 +1,23 @@
+@* Phase 153 - the shared tab strip for wide detail panels: tabs instead of scrolling. The page owns the active tab
+   (two-way bound) and renders the matching panel itself. *@
+<div class="gtabs" role="tablist">
+    @foreach (var t in Tabs)
+    {
+        var key = t.Key;
+        <button type="button" role="tab" class="gtab @(string.Equals(key, Active, StringComparison.Ordinal) ? "on" : "")"
+                aria-selected="@(string.Equals(key, Active, StringComparison.Ordinal))" @onclick="() => Pick(key)">
+            @t.Label@if (t.Count is { } n) { <span class="n">@n</span> }
+        </button>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<TabItem> Tabs { get; set; } = [];
+    [Parameter] public string Active { get; set; } = string.Empty;
+    [Parameter] public EventCallback<string> ActiveChanged { get; set; }
+
+    private Task Pick(string key) => ActiveChanged.InvokeAsync(key);
+
+    /// <summary>One tab: a stable key, the label, and an optional count badge.</summary>
+    public sealed record TabItem(string Key, string Label, int? Count = null);
+}
