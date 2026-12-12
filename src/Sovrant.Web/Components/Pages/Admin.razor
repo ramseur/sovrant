@@ -2,6 +2,8 @@
 @using Sovrant.Runtime.Auth
 @using Sovrant.Runtime.Users
 @using Sovrant.Web.Services
+@using Sovrant.Web.Components.Shared
+@using Sovrant.Api.Ui
 
 @inject IIdentityService IdentityService
 @inject IUserService UserService
@@ -10,17 +12,10 @@
 @inject NavigationManager Nav
 @inject IServiceProvider Services
 
-<div class="settings-page">
-    <div class="diag-header">
-        <h1>Users</h1>
-        <span class="item-count">@_users.Count users</span>
-    </div>
+<PageHeader Title="Users" Subtitle="@(_users.Count == 1 ? "1 user" : $"{_users.Count} users")" OnRefresh="LoadAsync" />
 
-    <div class="tab-bar">
-        <button class="tab-btn @(_tab == 0 ? "active" : "")" @onclick="() => _tab = 0">Users</button>
-        <button class="tab-btn @(_tab == 1 ? "active" : "")" @onclick="() => _tab = 1">Registration &amp; sign-in</button>
-        <button class="tab-btn @(_tab == 2 ? "active" : "")" @onclick="() => _tab = 2">Password Reset</button>
-    </div>
+<div class="spage-flow">
+    <TabStrip Tabs="Tabs" Active="@_tab.ToString()" ActiveChanged="@(k => { _tab = int.Parse(k); return Task.CompletedTask; })" />
 
     @if (!string.IsNullOrEmpty(_status))
     {
@@ -38,105 +33,113 @@
     @if (_tab == 0)
     {
         <!-- Users tab -->
-        <div class="settings-section">
-            <div class="input-group" style="margin-bottom:12px">
-                <select class="login-input" style="flex:0 0 auto;width:auto" @bind="_userFilter" @bind:after="FilterUsers">
-                    <option value="all">All users</option>
-                    <option value="pending">Pending approval</option>
-                    <option value="active">Active</option>
-                    <option value="inactive">Disabled</option>
-                </select>
+        <div class="gtools" style="padding:0 0 10px">
+            <div class="gsearch">
+                <SovrantIcon Name="@IconNames.Search" StrokeWidth="2" />
+                <input type="search" placeholder="Search users…" aria-label="Search users" @bind="_userSearch" @bind:event="oninput" @bind:after="FilterUsers" />
             </div>
+            <div class="gchips" role="group" aria-label="Status">
+                @foreach (var f in UserFilters)
+                {
+                    var key = f.Key;
+                    <button type="button" class="gchip @(_userFilter == key ? "on" : "")" @onclick="() => SetUserFilter(key)">@f.Label<span class="n">@CountFor(key)</span></button>
+                }
+            </div>
+        </div>
 
-            @if (_isLoading)
-            {
-                <p class="loading-row">Loading users…</p>
-            }
-            else if (_filtered.Count == 0)
-            {
-                <p class="text-secondary">No users found.</p>
-            }
-            else
-            {
-                <div class="memory-list">
-                    @foreach (var u in _filtered)
+        @if (_isLoading)
+        {
+            <p class="loading-row">Loading users…</p>
+        }
+        else if (_filtered.Count == 0)
+        {
+            <div class="gempty"><div class="h">No users found</div></div>
+        }
+        else
+        {
+            <table class="gtable">
+                <thead><tr><th>User</th><th>Status</th><th>Joined</th>@if (SignInsEnabled) { <th>Signed in</th> }<th></th></tr></thead>
+                <tbody>
+                    @foreach (var u in _pageUsers)
                     {
-                        <div class="memory-card">
-                            <div class="memory-content">
-                                <div class="memory-text">
-                                    <strong>@(u.Email ?? u.UserId)</strong>
-                                    <span class="outcome-badge @StatusClass(u.Status)">@u.Status</span>
-                                    @if (u.Role == "admin")
-                                    {
-                                        <span class="outcome-badge info">admin</span>
-                                    }
-                                </div>
-                                <div class="memory-meta">
-                                    <span class="text-muted text-sm">@u.UserId</span>
-                                    <span class="text-muted text-sm">joined @u.CreatedAt.LocalDateTime.ToString("d")</span>
-                                    @if (SignInsEnabled)
-                                    {
-                                        <span class="text-muted text-sm">@SignedInText(u)</span>
-                                    }
-                                </div>
-                                @if (_expanded.Contains(u.UserId) && SignInsOf(u).Count > 0)
-                                {
-                                    @* Phase 145 — every browser this person is signed in on, with Revoke. *@
-                                    <div class="signin-table">
-                                        <table>
-                                            <thead><tr><th>Browser</th><th>Last active</th><th>Expires</th><th></th></tr></thead>
-                                            <tbody>
-                                                @foreach (var si in SignInsOf(u))
-                                                {
-                                                    <tr>
-                                                        <td>
-                                                            <div class="signin-dev">
-                                                                @Sovrant.Web.Auth.WebAuth.DescribeBrowser(si.UserAgent)
-                                                                @if (si.SignInId == Session.SignInId)
-                                                                {
-                                                                    <span class="signin-this">This browser</span>
-                                                                }
-                                                            </div>
-                                                            <div class="signin-meta">@SignInMeta(si)</div>
-                                                        </td>
-                                                        <td>@Ago(si.LastActiveAt)</td>
-                                                        <td>@ExpiresText(si)</td>
-                                                        <td style="text-align:right"><button class="btn btn-sm" @onclick="() => RevokeSignInAsync(si)">Revoke</button></td>
-                                                    </tr>
-                                                }
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                }
-                            </div>
-                            <div class="memory-actions">
-                                @if (SignInsEnabled && SignInsOf(u).Count > 0)
-                                {
-                                    <button class="btn btn-sm" @onclick="() => ToggleSignIns(u.UserId)">@(_expanded.Contains(u.UserId) ? "Hide sign-ins" : "Sign-ins")</button>
-                                    <button class="btn btn-sm" @onclick="() => SignOutEverywhereAsync(u)">Sign out everywhere</button>
-                                }
+                        <tr>
+                            <td>
+                                <div class="gnm">@(u.Email ?? u.UserId)</div>
+                                <div class="text-muted text-sm">@u.UserId</div>
+                            </td>
+                            <td>
+                                <span class="outcome-badge @StatusClass(u.Status)">@u.Status</span>
+                                @if (u.Role == "admin") { <span class="outcome-badge info">admin</span> }
+                            </td>
+                            <td class="text-muted">@u.CreatedAt.LocalDateTime.ToString("d")</td>
+                            @if (SignInsEnabled) { <td class="text-muted">@SignedInText(u)</td> }
+                            <td class="gtact">
                                 @if (u.Status == "pending")
                                 {
                                     <button class="btn btn-sm btn-primary" @onclick="() => ApproveAsync(u.UserId)">Approve</button>
-                                }
-                                @if (u.Status == "active" && u.UserId != Session.UserId)
-                                {
-                                    <button class="btn btn-sm btn-danger" @onclick="() => RequestDisable(u)">Disable</button>
                                 }
                                 @if (u.Status == "inactive")
                                 {
                                     <button class="btn btn-sm" @onclick="() => ReactivateAsync(u.UserId)">Reactivate</button>
                                 }
-                                @if (u.UserId != Session.UserId)
+                                @if ((SignInsEnabled && SignInsOf(u).Count > 0) || u.UserId != Session.UserId)
                                 {
-                                    <button class="btn btn-sm btn-danger" @onclick="() => RequestHardDelete(u)">Delete</button>
+                                    <details class="rmenu">
+                                        <summary aria-label="Actions for @(u.Email ?? u.UserId)"><SovrantIcon Name="@IconNames.More" Size="16" StrokeWidth="2" /></summary>
+                                        <div class="rmenu-pop">
+                                            @if (SignInsEnabled && SignInsOf(u).Count > 0)
+                                            {
+                                                <button @onclick="() => ToggleSignIns(u.UserId)">@(_expanded.Contains(u.UserId) ? "Hide sign-ins" : "Show sign-ins")</button>
+                                                <button @onclick="() => SignOutEverywhereAsync(u)">Sign out everywhere</button>
+                                            }
+                                            @if (u.Status == "active" && u.UserId != Session.UserId)
+                                            {
+                                                <button class="danger" @onclick="() => RequestDisable(u)">Disable</button>
+                                            }
+                                            @if (u.UserId != Session.UserId)
+                                            {
+                                                <button class="danger" @onclick="() => RequestHardDelete(u)">Delete</button>
+                                            }
+                                        </div>
+                                    </details>
                                 }
-                            </div>
-                        </div>
+                            </td>
+                        </tr>
+                        @if (_expanded.Contains(u.UserId) && SignInsOf(u).Count > 0)
+                        {
+                            @* Phase 145 — every browser this person is signed in on, with Revoke. *@
+                            <tr class="gtsub"><td colspan="@(SignInsEnabled ? 5 : 4)">
+                                <div class="signin-table">
+                                    <table>
+                                        <thead><tr><th>Browser</th><th>Last active</th><th>Expires</th><th></th></tr></thead>
+                                        <tbody>
+                                            @foreach (var si in SignInsOf(u))
+                                            {
+                                                <tr>
+                                                    <td>
+                                                        <div class="signin-dev">
+                                                            @Sovrant.Web.Auth.WebAuth.DescribeBrowser(si.UserAgent)
+                                                            @if (si.SignInId == Session.SignInId) { <span class="signin-this">This browser</span> }
+                                                        </div>
+                                                        <div class="signin-meta">@SignInMeta(si)</div>
+                                                    </td>
+                                                    <td>@Ago(si.LastActiveAt)</td>
+                                                    <td>@ExpiresText(si)</td>
+                                                    <td style="text-align:right"><button class="btn btn-sm" @onclick="() => RevokeSignInAsync(si)">Revoke</button></td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </td></tr>
+                        }
                     }
-                </div>
-            }
-        </div>
+                </tbody>
+            </table>
+            <Pager Total="_filtered.Count" Page="_userPage" PageSize="_userPageSize" PageSizes="@(new[] { 25, 50, 100 })" Noun="user"
+                   PageChanged="@(p => { _userPage = p; FilterUsers(); return Task.CompletedTask; })"
+                   PageSizeChanged="@(n => { _userPageSize = n; _userPage = 1; FilterUsers(); return Task.CompletedTask; })" />
+        }
     }
 
     @if (_tab == 1)
@@ -283,6 +286,14 @@
     private int _tab;
     private bool _isLoading = true;
     private string _userFilter = "all";
+    private string _userSearch = string.Empty;
+    private int _userPage = 1;
+    private int _userPageSize = 25;
+    private List<User> _pageUsers = [];
+    private IReadOnlyList<TabStrip.TabItem> Tabs => [new("0", "Users"), new("1", "Registration & sign-in"), new("2", "Password reset")];
+    private static readonly (string Key, string Label)[] UserFilters = [("all", "All"), ("pending", "Pending"), ("active", "Active"), ("inactive", "Disabled")];
+    private int CountFor(string key) => key == "all" ? _users.Count : _users.Count(u => u.Status == key);
+    private void SetUserFilter(string key) { _userFilter = key; _userPage = 1; FilterUsers(); }
     private string _status = string.Empty;
     private string _error = string.Empty;
     private string _resetTargetUserId = string.Empty;
@@ -382,9 +393,16 @@
 
     private void FilterUsers()
     {
-        _filtered = _userFilter == "all"
-            ? _users
-            : _users.Where(u => u.Status == _userFilter).ToList();
+        var q = _userFilter == "all" ? _users : _users.Where(u => u.Status == _userFilter).ToList();
+        if (!string.IsNullOrWhiteSpace(_userSearch))
+        {
+            var t = _userSearch.Trim();
+            q = q.Where(u => (u.Email ?? string.Empty).Contains(t, StringComparison.OrdinalIgnoreCase) || u.UserId.Contains(t, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+        _filtered = q;
+        var maxPage = Math.Max(1, (int)Math.Ceiling(_filtered.Count / (double)_userPageSize));
+        if (_userPage > maxPage) _userPage = maxPage;
+        _pageUsers = _filtered.Skip((_userPage - 1) * _userPageSize).Take(_userPageSize).ToList();
     }
 
     private async Task ApproveAsync(string userId)
