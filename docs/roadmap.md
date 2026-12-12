@@ -4655,7 +4655,8 @@ The user pages (Knowledge especially) use a list-and-detail split that suits dev
 
 ### Web status (2026-12-12)
 - **Built on Web:** shared `PageHeader`, `Gallery`, `Pager`, `SideDrawer` (plus the wide expandable tabbed mode), `TabStrip`, `SettingsPage` (grid and sticky save bar), table styles with a row menu. Skills, Tools, Code Templates, Tool Templates, Document Templates, Documents, Artifacts, Memory (server-side paging), Agents, Orchestration, Workflows, Providers, Users, Governance, Trust Boundary and Diagnostics.
-- **Header-only so far (body unchanged):** Workspaces and System Integrations. **Not started:** Platform Integrations (`Integrations.razor`, 1,271 lines), Workspaces as cards, Documents server-side paging, member-view/light-theme/narrow-window checks, Web component tests.
+- **Also built:** Workspaces (team workspaces as cards, per-workspace configure in the wide panel; the default-set panel and Members tab unchanged).
+- **Header-only so far (body unchanged):** System Integrations. **Left as list-and-detail on purpose for now:** Platform Integrations (`Integrations.razor`, 1,271 lines) - its quick-connect and OAuth flows need a provider account to test, so the rewrite waits until it can be exercised. **Not started:** Documents server-side paging, member-view/light-theme/narrow-window checks, Web component tests, all of Desktop.
 - Users search and paging are client-side (the user list is small); Memory pages in SQL.
 
 ### Cautions
