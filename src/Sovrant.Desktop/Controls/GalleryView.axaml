@@ -24,15 +24,15 @@
 
             <!-- Toolbar: search + category chips -->
             <DockPanel DockPanel.Dock="Top" Margin="32,14,32,10">
-                <TextBox DockPanel.Dock="Left" Width="320" Height="34" CornerRadius="8" Padding="12,0"
+                <TextBox DockPanel.Dock="Left" VerticalAlignment="Top" Width="320" Height="34" CornerRadius="8" Padding="12,0"
                          VerticalContentAlignment="Center" Margin="0,0,14,0"
                          Text="{Binding #Root.SearchText, Mode=TwoWay}"
                          PlaceholderText="{Binding #Root.SearchPlaceholder}" />
-                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Disabled"
                               IsVisible="{Binding #Root.Chips, Converter={x:Static ObjectConverters.IsNotNull}}">
                     <ItemsControl ItemsSource="{Binding #Root.Chips}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                            <ItemsPanelTemplate><WrapPanel Orientation="Horizontal" ItemSpacing="6" LineSpacing="6" /></ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
                             <DataTemplate DataType="vm:GalleryChip">

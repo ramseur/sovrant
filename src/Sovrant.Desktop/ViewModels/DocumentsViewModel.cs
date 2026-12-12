@@ -71,7 +71,46 @@ public partial class DocumentsViewModel : ViewModelBase
 
     public bool IsAdmin => _principal.IsAdmin;
 
+    /// <summary>The templates on the current page (after search and industry chip).</summary>
     public ObservableCollection<TemplateItemViewModel> FilteredTemplates { get; } = [];
+
+    /// <summary>Phase 153 - one chip per industry, with counts.</summary>
+    public ObservableCollection<GalleryChip> Chips { get; } = [];
+
+    public GalleryPaging Paging { get; } = new() { Noun = "templates" };
+
+    [ObservableProperty]
+    private bool _isDrawerOpen;
+
+    [ObservableProperty]
+    private bool _isEmpty;
+
+    [ObservableProperty]
+    private string _subtitle = string.Empty;
+
+    private string _category = "all";
+
+    /// <summary>The drawer is wider while editing, to give the source box room.</summary>
+    public double DrawerWidth => IsEditing ? 820 : 640;
+
+    partial void OnIsEditingChanged(bool value) => OnPropertyChanged(nameof(DrawerWidth));
+
+    [RelayCommand]
+    private void SelectChip(GalleryChip chip)
+    {
+        if (chip is null) return;
+        _category = chip.Key;
+        foreach (var c in Chips) c.IsSelected = c.Key == chip.Key;
+        ApplyFilter(resetPage: true);
+    }
+
+    [RelayCommand]
+    private void CloseDrawer()
+    {
+        if (IsEditing) CancelEdit();
+        IsDrawerOpen = false;
+        SelectedTemplate = null;
+    }
 
     public ObservableCollection<FormatOption> FormatOptions { get; } =
     [
@@ -100,6 +139,7 @@ public partial class DocumentsViewModel : ViewModelBase
         _store = store;
         _principal = principal;
         _launchChat = launchChat;
+        Paging.Changed += (_, _) => ApplyFilter(resetPage: false);
         LoadTemplates();
     }
 
@@ -111,6 +151,7 @@ public partial class DocumentsViewModel : ViewModelBase
     {
         if (IsEditing) CancelEdit();
         SelectedTemplate = item;
+        IsDrawerOpen = item is not null;
         // Document templates are system-wide (BuiltIn) knowledge: only admins may edit them.
         CanEdit = item is not null && _principal.IsAdmin;
         ChatToCreateCommand.NotifyCanExecuteChanged();
@@ -433,10 +474,18 @@ public partial class DocumentsViewModel : ViewModelBase
         }
 
         TotalCount = _allTemplates.Count;
-        ApplyFilter();
+        Subtitle = $"{TotalCount} templates - pick one to see its fields and generate a document";
+        Chips.Clear();
+        Chips.Add(new GalleryChip("all", "All", _allTemplates.Count));
+        foreach (var g in _allTemplates.GroupBy(t => t.Industry, StringComparer.OrdinalIgnoreCase)
+                     .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase))
+            Chips.Add(new GalleryChip(g.Key, g.Key, g.Count()));
+        if (Chips.All(c => c.Key != _category)) _category = "all";
+        foreach (var c in Chips) c.IsSelected = c.Key == _category;
+        ApplyFilter(resetPage: false);
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value) => ApplyFilter(resetPage: true);
 
     partial void OnSelectedTemplateChanged(TemplateItemViewModel? value)
     {
@@ -450,22 +499,21 @@ public partial class DocumentsViewModel : ViewModelBase
         CanEdit = value is not null && _principal.IsAdmin;
     }
 
-    private void ApplyFilter()
+    private void ApplyFilter(bool resetPage)
     {
-        FilteredTemplates.Clear();
         var q = SearchText.Trim();
-        foreach (var t in _allTemplates)
-        {
-            if (q.Length > 0
-                && !t.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
-                && !t.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
-                && !t.Industry.Contains(q, StringComparison.OrdinalIgnoreCase)
-                && !t.Description.Contains(q, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-            FilteredTemplates.Add(t);
-        }
+        var matched = _allTemplates.Where(t =>
+            (_category == "all" || string.Equals(t.Industry, _category, StringComparison.OrdinalIgnoreCase))
+            && (q.Length == 0
+                || t.Id.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || t.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || t.Industry.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || t.Description.Contains(q, StringComparison.OrdinalIgnoreCase))).ToList();
+
+        Paging.SetTotal(matched.Count, resetPage);
+        FilteredTemplates.Clear();
+        foreach (var t in Paging.Slice(matched)) FilteredTemplates.Add(t);
+        IsEmpty = matched.Count == 0;
     }
 
     private static string FormatName(SovrantDocumentFormat format) => format switch

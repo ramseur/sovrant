@@ -33,12 +33,38 @@ public partial class GuidelinesViewModel : ViewModelBase
 
     private string? _editingSlug;
 
+    /// <summary>The guidelines on the current page (after search).</summary>
     public ObservableCollection<GuidelineItemViewModel> FilteredGuidelines { get; } = [];
+
+    public GalleryPaging Paging { get; } = new() { Noun = "languages" };
+
+    [ObservableProperty]
+    private bool _isDrawerOpen;
+
+    [ObservableProperty]
+    private bool _isEmpty;
+
+    [ObservableProperty]
+    private string _subtitle = string.Empty;
+
+    /// <summary>The drawer is wider while editing, to give the body box room.</summary>
+    public double DrawerWidth => IsEditing ? 820 : 640;
 
     public GuidelinesViewModel(IKnowledgeStore store)
     {
         _store = store;
+        Paging.Changed += (_, _) => ApplyFilter(resetPage: false);
         _ = LoadAsync();
+    }
+
+    partial void OnIsEditingChanged(bool value) => OnPropertyChanged(nameof(DrawerWidth));
+
+    [RelayCommand]
+    private void CloseDrawer()
+    {
+        if (IsEditing) CancelEditGuideline();
+        IsDrawerOpen = false;
+        SelectedGuideline = null;
     }
 
     [RelayCommand]
@@ -49,6 +75,7 @@ public partial class GuidelinesViewModel : ViewModelBase
     {
         if (IsEditing) CancelEditGuideline();
         SelectedGuideline = item;
+        IsDrawerOpen = item is not null;
     }
 
     [RelayCommand]
@@ -125,13 +152,14 @@ public partial class GuidelinesViewModel : ViewModelBase
             });
         }
 
-        ApplyFilter();
+        Subtitle = $"{_all.Count} languages - coding conventions used by the scaffolding engine";
+        ApplyFilter(resetPage: false);
 
         if (SelectedGuideline is not null)
             SelectedGuideline = _all.FirstOrDefault(g => g.Slug == SelectedGuideline.Slug);
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value) => ApplyFilter(resetPage: true);
 
     partial void OnSelectedGuidelineChanged(GuidelineItemViewModel? value)
     {
@@ -139,18 +167,17 @@ public partial class GuidelinesViewModel : ViewModelBase
         DetailMarkdown = $"# {value.Name}\n\n_{value.Description}_\n\n---\n\n{value.Body}";
     }
 
-    private void ApplyFilter()
+    private void ApplyFilter(bool resetPage)
     {
-        FilteredGuidelines.Clear();
         var query = SearchText.Trim();
-        foreach (var g in _all)
-        {
-            if (query.Length > 0
-                && !g.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-                && !g.Description.Contains(query, StringComparison.OrdinalIgnoreCase))
-                continue;
-            FilteredGuidelines.Add(g);
-        }
+        var matched = _all.Where(g => query.Length == 0
+            || g.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || g.Description.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
+
+        Paging.SetTotal(matched.Count, resetPage);
+        FilteredGuidelines.Clear();
+        foreach (var g in Paging.Slice(matched)) FilteredGuidelines.Add(g);
+        IsEmpty = matched.Count == 0;
     }
 }
 
