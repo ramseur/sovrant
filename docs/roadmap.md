@@ -57,6 +57,8 @@ What we are actively working on and shipping next, in priority order.
 | **Proposed** | Phase 150 | Generative UI on OpenUI - charts, tables, forms and chat surfaces from the OpenUI open standard, through the Trust Boundary; React island in Web first, C# port of the language later |
 | **Proposed** | Phase 151 | Retire the workspace Owner role - fold Owner into Admin so there is one top role; migration, permission checks, UI wording on Web, Desktop, Server and SDK |
 | **Proposed** | Phase 152 | Chat and workflow polish - diagram rendering (Mermaid or similar) for agent plans and workflow graphs; message actions (regenerate, edit and branch, export, share) |
+| **Proposed** | Phase 153 | Screen-by-screen UI modernization - shared patterns (page header, card gallery with filters and paging, side drawer, tabbed wide detail, tables, two-column settings with a save bar) applied to Knowledge, Agents, Orchestration, Workflows and every Admin page; Web and Desktop together |
+| **Proposed** | Phase 154 | One session list - chats, agent runs, team runs and workflow runs in one folder-aware list with a History page, identical in every rail mode and on the project page; runs get a project and folder |
 | **Planned — unscheduled** | Chat composer picker | Pick skills, agents and Knowledge items for a chat from the message box (see "Planned — unscheduled" at the end) |
 | **Planned — unscheduled** | Privacy toggle in the top bar | Once privacy covers documents, agent runs and orchestrations (see "Planned — unscheduled" at the end) |
 | **Planned — unscheduled** | Viewing generated documents | Preview PDFs, Word and PowerPoint files in the app instead of downloading or opening folders (see "Planned — unscheduled" at the end) |
@@ -4636,3 +4638,56 @@ Yes, but only as a community project, not from Thesys. **DeepForgeTech/openui-do
 ### Relationship to other phases
 - **Phase 150** (generative UI) — a model-emitted chart/table is OpenUI's job; diagrams of plans and workflows are this phase's.
 - **Phase 148** (compaction), **Phase 133/149** (containers), **Phase 134** (Postgres parity).
+
+## Phase 153 — Screen-by-screen UI modernization
+
+**Status:** Proposed (2026-12-12). Mocked in `docs/design/web.html` and `desktop.html` (see "Phase 153" in `docs/design/README.md`); awaiting design approval before any code.
+
+### Why
+The user pages (Knowledge especially) use a list-and-detail split that suits developers more than everyday users, and most Admin pages centre narrow controls in a wide window. Agents looked plain next to what people expect from a modern app.
+
+### What ships (as mocked)
+1. **Shared patterns** — page header (title, count, one primary action), card gallery with filter chips and paging for large sets, a proper table with a row menu, a side drawer for details, a wide tabbed detail panel for rich items (Agents, Orchestration, Workflows, Workspaces, Users, and every Knowledge kind), a responsive settings grid with a sticky save bar, and empty states that offer the next step.
+2. **Knowledge** — Skills, Tools, Code Templates, Documents, Memory and Artifacts as galleries with tabbed detail. Managed items stay admin-edited; members get *Use in chat*.
+3. **Agents** — role-coloured card gallery, *Chat as* and *Run*, tabbed detail (Overview, Instructions, Tools, Runs); Orchestration and Workflows with starter templates and status chips.
+4. **Admin** — Providers as status cards, Users as a table, Workspaces as cards, Governance and Trust Boundary and Diagnostics as multi-column grids, Platform and System Integrations as cards.
+5. **Both frontends** — built on Web first, then Desktop, from the same mock.
+
+### Cautions
+- Keep member and admin permissions exactly as today; the mock changes layout, not who can do what.
+- Large lists (Memory, Documents, Tools) need real server-side paging, not just a paged mock.
+- A cross-app "needs attention" surface is out of scope; it stays on Command Center until designed.
+
+### Acceptance criteria
+- [ ] Each screen in the mock is built on Web and Desktop with the same structure
+- [ ] Paging works for lists over one page; filters and search keep working
+- [ ] No screen needs horizontal scrolling at a 1280px window; no control stretches across a wide window
+- [ ] Tests, docs and CHANGELOG updated
+
+## Phase 154 — One session list (chats, agent runs, team runs, workflow runs)
+
+**Status:** Proposed (2026-12-12). Decisions agreed: keep the Chat | Agents switch as a navigation filter only; a run started with no folder is filed in "No project"; existing runs appear in History straight away. Awaiting design approval.
+
+### Why
+Chats live in Recent and project folders, agent runs in a separate "Agent sessions" list, and workflow and team runs elsewhere again. A chat "as an agent" and an agent run are the same kind of thing.
+
+### What ships
+1. **One list** — chats, agent runs, team runs and workflow runs, each with its own icon; runs show a status dot. Each session sits in exactly one project folder or "No project". The list is identical in Chat and Agents modes.
+2. **Three sizes, one component** — the rail (project, folder and session tree plus Recent), the project page Sessions tab, and a full **History** page with search and filters (kind, status, project, person, date) and paging. Rail and Workflows "History →" links open it.
+3. **Filing runs** — a run started from Agents, Orchestration or Workflows goes to the current project and folder, or "No project".
+4. **Same menus everywhere** — move, rename, pin, archive, delete and drag-and-drop.
+5. **Both frontends** — a shared session item model in the UI layer; Web first, then Desktop.
+
+### Cautions
+- **Data model:** runs need a project and folder. Additive, backwards-compatible migration only (never edit existing V0XX files; note in CHANGELOG; Postgres parity under Phase 134). Existing runs stay in "No project".
+- Respect per-record privacy: a private session stays private in History and search.
+- Large histories need server-side paging and search.
+
+### Acceptance criteria
+- [ ] One list component renders all four kinds in the rail, the project tab and History
+- [ ] A run started from a library page lands in the current folder
+- [ ] Grouping, filtering and filing covered by tests; migration additive and noted in the CHANGELOG
+- [ ] Docs updated; Web and Desktop behave the same
+
+### Relationship to other phases
+- **Phase 149** (containers and navigation), **Phase 153** (UI patterns), **Phase 134** (Postgres parity).

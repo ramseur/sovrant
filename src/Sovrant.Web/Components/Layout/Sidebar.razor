@@ -82,14 +82,8 @@
             </div>
 
             var projectRows = ProjectSidebarTree.ProjectRows(_projects, _folders, _sessions, _expanded);
-            var shownOthersLabel = false;
             @foreach (var row in projectRows)
             {
-                @if (row.Kind == SessionTreeRowKind.Project && !row.IsPinned && !shownOthersLabel && projectRows.Any(r => r.Kind == SessionTreeRowKind.Project && r.IsPinned))
-                {
-                    shownOthersLabel = true;
-                    <div class="sf-sub-label">Other projects</div>
-                }
                 @RowMarkup(row)
             }
             <div class="sf-row sf-newrow" style="--d:0" @onclick="NewProject">

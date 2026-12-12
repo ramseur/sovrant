@@ -443,6 +443,15 @@ The member's model picker (top bar) is unchanged; it lists only what the current
 
 Roadmap Phase 149. Mocked here first per this folder's usual process, identically in `web.html` and `desktop.html`; no `src/` changes yet. The screen count stays at 23: the Projects list becomes the **Project page** (still Browse, now with a tab strip) and no new pattern is added.
 
+**Gallery + drawer** (Phase 153 - Knowledge; `galleryHTML` in both mocks; select a Knowledge screen, then use the *Drawer* and *Member view* toggles): replaces the list-and-details split on Artifacts, Code Templates, Documents, Memory, Skills and Tools, where the empty right pane wasted most of the screen and the rows read like developer output (`/adr - 1 agents - 4 tools`).
+
+- **Header:** title, a plain count ("9 skills"), one primary action (*New skill*, admins only), Refresh.
+- **Toolbar:** search, category chips with counts (All plus the screen's categories), a sort control.
+- **Cards:** a tinted icon tile, the name in plain text with the slash command or kind beneath it, a two-line description saying what it is for, and small meta chips. Members see "Use in chat" on hover.
+- **Drawer:** clicking a card opens a 460px drawer over the right edge (the gallery stays visible); icon, name, description, "How it works", "Used by", details, and the actions - *Use in chat*, plus *Edit* and *Copy as new* for admins. Members see "Managed by your admin" instead of edit; Tools are read-only for everyone.
+- **Paging:** the gallery is paged, not endless. A pager sits under the grid - "13-24 of 44", a *Per page* choice (12 / 24 / 48, default 12), and Previous / numbered / Next buttons with the current page marked. Search and the category chips apply to the whole list, not just the visible page, and changing either returns to page 1. The counts on the chips are totals. Lists that fit one page (12 or fewer, such as Artifacts) show only "N items". The mock repeats its sample cards to fill the pages; the real lists are server-paged.
+- **Memory and Artifacts** are the user's own, so they keep Open / Edit / Delete / Download and have no "managed" note.
+
 **Composer** (Phase 149 follow-up): a floating, rounded (22px) box with no top rule, 840px wide against the 760px thread. The text area sits on top; below it everything configurable is one left cluster - **+** (attach files / add context; replaces the separate paperclip), the model chip, then the integrations chip (menu opens upward, left-aligned) - and only the round **Send** (Stop while streaming) sits on the right. Chips are borderless until hovered. The **+** opens an "Add to this chat" menu: Attach files, Agent (run as…), Skill, Knowledge (docs and memory), Tools & integrations, and a "Manage in Knowledge" link shown to admins only (managed knowledge is admin-curated today; members just use it from these pickers, and will manage their own through folders later); each row except Attach opens a picker (toggle "Add menu" in the mock). This is the in-chat picker the roadmap lists as planned.
 
 **Sidebar** (`railHTML`, expanded rail only; the collapsed rail mirrors the expanded one - mode switch (Chat/Agents), Home, New chat (New agent), Knowledge, Admin, a divider, then Projects and Recent conversations (Agent pages and Agent sessions in Agents mode) - each with a flyout that opens on hover, click or Enter/Space; Projects' flyout lists projects with "Show all projects"):
@@ -497,3 +506,23 @@ Roadmap Phase 149. Mocked here first per this folder's usual process, identicall
 
 - The left-nav redesign (commit `7970ca3`): collapsible rail, real line icons replacing emoji, left accent bar for the active item, Admin's nine destinations grouped under Overview / Access / Safety / System.
 - Web's `.rail-icon` dropped 42px → 40px to match Desktop, closing the one real parity gap.
+
+
+### Phase 153 – Agents and Admin (mock)
+- **Gallery + drawer** now also covers Agents (role-coloured cards, tool badges, *Chat as* / *Run…*), Orchestration (teams + starter templates), Workflows (status chips: Running / Needs you / Done), Providers (status cards; *Add provider* opens in the drawer), Workspaces and Platform/System Integrations (empty state offers *Add the first one*).
+- **Users** is a table (person, role, status, signed-in, joined, "⋯" menu); a row opens the drawer, *Invite* opens an invite form.
+- **Settings screens** lay sections in a responsive grid; Governance and Trust Boundary show a sticky *Unsaved changes* bar; Diagnostics leads with a status summary.
+- **Command Center** adds a *Needs attention* panel beside the activity table.
+- Mock toggles: *Drawer*, *New form*, *Member view* (Agents), *Unsaved changes* (Governance/Trust).
+
+### Phase 153 (detail) and Phase 154 (sessions) – One session list, full-width tabbed detail (mock)
+- **Sessions.** A chat "as an agent" and an agent run are the same object, so the rail has one list. Agent runs carry a status dot (running / needs you / done) and an agent glyph; **Recent** has All / Chats / Agent runs chips; folders and the project page (tab renamed **Sessions**) hold both kinds. Agents mode uses the **same list component** under its library pages (same header, chips, rows and date groups), opening filtered to Agent runs. (A cross-app "needs you" surface is deliberately not in the rail yet - it stays on Admin > Command Center's *Needs attention* panel until that is designed.)
+- **Detail.** Rich items (Agents, Orchestration, Workflows, Workspaces, Users) open a wide drawer (about 1040px, 92% of the content area) with **tabs instead of scrolling** and an *At a glance* column; the expand button (or the *Full width* toggle) fills the whole content area; Esc closes. Simple items (skills, documents, providers) keep the compact drawer.
+- **Knowledge detail** uses the same wide tabbed panel: Skills (Overview, Instructions, Used by, History), Tools (Overview, Parameters, Used by), Code Templates (Preview, Variables, Used by), Documents (Preview, Details, Used by), Memory (Content, Details), Artifacts (Preview, Versions, Details). Members get *Use in chat*; admins also get *Edit* / *Copy as new*; Memory and Artifacts are the person's own.
+
+### Phase 154 – One session list (mock)
+- **One component, every mode.** The rail's session list (project and folder tree, then Recent) is the *same function* in Chat and Agents mode; the Chat | Agents switch only changes the library pages above it (Agents mode adds Agents / Orchestration / Workflows).
+- **Four kinds, one filter row:** All / Chats / Agents / Teams / Workflows. Each kind has its own icon (chat bubble, agent, team, workflow); runs add a status dot.
+- **History →** under the list opens a full **History** page (hash `#history`): search, kind chips with counts, status / project / person / date filters, a table with a row menu, and paging for 1,000+ sessions.
+- **Filing:** library pages (Agents, Orchestration, Workflows) show "Runs are filed in <current project>" or "No project" in the drawer footer.
+- Mock state **Session list** (Chat toggle bar) collapses the project tree so the list is on screen.

@@ -230,6 +230,113 @@
   .kv dt{color:var(--t2);font-size:12.5px}
   .kv dd{margin:0;font-family:'JetBrains Mono',monospace;font-size:12px}
 
+  /* pattern: GALLERY + DRAWER (Phase 153 - Knowledge). Replaces the empty list+detail split for user-facing Knowledge pages. */
+  .gwrap{position:relative;flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+  .gtools{padding:0 22px 12px;display:flex;gap:9px;align-items:center;flex-shrink:0;flex-wrap:wrap}
+  .gtools .search{flex:1;min-width:220px;max-width:420px}
+  .gchips{display:flex;gap:6px;flex-wrap:wrap}
+  .gchip{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:transparent;color:var(--t2);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
+  .gchip:hover{background:var(--hover);color:var(--t1)}
+  .gchip.on{background:var(--brand-soft);border-color:color-mix(in srgb,var(--brand) 45%,transparent);color:var(--brand);font-weight:600}
+  .gchip .n{opacity:.6;margin-left:5px;font-weight:500}
+  .gtools .gsp{flex:1}
+  .gsort{height:32px;border-radius:8px;border:1px solid var(--border);background:var(--card);color:var(--t2);font-size:12.5px;padding:0 10px;display:inline-flex;align-items:center;gap:6px}
+  .ggrid{flex:1;min-height:0;overflow:auto;padding:2px 22px 24px;display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;align-content:start}
+  .gcard{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:14px 15px;cursor:pointer;display:flex;flex-direction:column;gap:9px;transition:border-color .12s,transform .12s,box-shadow .12s;min-height:136px}
+  .gcard:hover{border-color:color-mix(in srgb,var(--brand) 50%,var(--border));box-shadow:0 4px 14px rgba(0,0,0,.08)}
+  .gcard.on{border-color:var(--brand);background:var(--brand-soft)}
+  .gtop{display:flex;align-items:center;gap:11px}
+  .gic{width:34px;height:34px;border-radius:9px;display:flex;align-items:center;justify-content:center;flex-shrink:0;background:var(--brand-soft);color:var(--brand)}
+  .gic svg{width:17px;height:17px}
+  .gic.c-ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
+  .gic.c-warn{background:color-mix(in srgb,var(--warn) 15%,transparent);color:var(--warn)}
+  .gic.c-mut{background:var(--hover);color:var(--t2)}
+  .gtt{flex:1;min-width:0}
+  .gnm{font-size:13.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gsub{font-size:11.5px;color:var(--t3);font-family:'JetBrains Mono',monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .gsub.plain{font-family:inherit}
+  .gdesc{font-size:12.5px;line-height:1.5;color:var(--t2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;flex:1}
+  .gmeta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .gm{font-size:11px;color:var(--t2);background:var(--hover);border-radius:6px;padding:2px 7px}
+  .gcard .use{margin-left:auto;font-size:11.5px;font-weight:600;color:var(--brand);opacity:0}
+  .gcard:hover .use{opacity:1}
+
+  .gpager{flex-shrink:0;display:flex;align-items:center;gap:10px;padding:10px 22px;border-top:1px solid var(--border);background:var(--bg);font-size:12.5px;color:var(--t2)}
+  .gpager .gsp{flex:1}
+  .gpager select{height:28px;border-radius:7px;border:1px solid var(--border);background:var(--card);color:var(--t1);font:inherit;font-size:12.5px;padding:0 6px}
+  .gpg{min-width:30px;height:30px;padding:0 8px;border-radius:7px;border:1px solid transparent;background:transparent;color:var(--t2);font:inherit;font-size:12.5px;font-weight:500;cursor:pointer}
+  .gpg:hover:not(:disabled){background:var(--hover);color:var(--t1)}
+  .gpg.on{background:var(--brand-soft);color:var(--brand);border-color:color-mix(in srgb,var(--brand) 40%,transparent);font-weight:600}
+  .gpg:disabled{opacity:.4;cursor:default}
+  .gpager .gap{color:var(--t3);padding:0 2px}
+
+  /* Phase 153 - Agents + Admin: shared drawer variants, users table, settings grid, overview side panel */
+  .gdrawer.embed .dhead{display:none}
+  .gdrawer.wide{width:min(560px,94%)}
+  .gic.c-info{background:color-mix(in srgb,#3B82C4 15%,transparent);color:#3B82C4}
+  .gic.c-fail{background:color-mix(in srgb,var(--fail) 15%,transparent);color:var(--fail)}
+  .gform{display:flex;flex-direction:column;gap:12px}
+  .gform label{font-size:12.5px;font-weight:600;display:flex;flex-direction:column;gap:6px}
+  .gform input,.gform textarea{font:inherit;font-weight:400;font-size:13px;background:var(--inp);border:1px solid var(--inpb);border-radius:9px;color:var(--t1);padding:9px 11px}
+  .gform textarea{min-height:90px;resize:vertical}
+  .utbl{margin:0 22px 22px;border:1px solid var(--border);border-radius:11px;background:var(--card);overflow:hidden}
+  .utbl table{width:100%;border-collapse:collapse;font-size:13px}
+  .utbl th{text-align:left;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t3);padding:10px 14px;border-bottom:1px solid var(--border)}
+  .utbl td{padding:11px 14px;border-top:1px solid var(--border);vertical-align:middle}
+  .utbl tbody tr{cursor:pointer} .utbl tbody tr:hover{background:var(--hover)} .utbl tbody tr.on{background:var(--brand-soft)}
+  .utbl .who{display:flex;align-items:center;gap:11px;font-weight:600}
+  .utbl .mut{color:var(--t2);font-size:12.5px}
+  .uav{width:30px;height:30px;border-radius:50%;background:var(--brand-soft);color:var(--brand);display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0}
+  .utbl .rowmenu{width:28px;height:28px;border-radius:7px;border:none;background:transparent;color:var(--t2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center} .utbl .rowmenu:hover{background:var(--hover)} .utbl .rowmenu svg{width:16px;height:16px}
+  .sgrid{padding:0 22px 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(470px,1fr));gap:14px;align-items:start}
+  .sgrid .fsec{margin:0}
+  .sbar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 22px;border-top:1px solid var(--border);background:var(--card);box-shadow:0 -6px 18px rgba(0,0,0,.08);font-size:12.5px;color:var(--t2)}
+  .sbar .sp{flex:1}
+  .ovgrid{display:flex;flex-wrap:wrap;gap:14px;padding:0 22px 22px;align-items:flex-start} .ovgrid .tablewrap{flex:2 1 560px;min-width:0} .ovgrid .attn{flex:1 1 280px}
+  .ovgrid .tablewrap{margin:0}
+  .attn{border:1px solid var(--border);border-radius:11px;background:var(--card);padding:14px 16px}
+  .attn h4{margin:0 0 6px;font-size:13px;font-weight:600}
+  .arow{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);font-size:12.5px;line-height:1.45}
+  .arow:first-of-type{border-top:none}
+  .arow .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;background:var(--warn)} .arow .dot.f{background:var(--fail)}
+  .arow b{display:block;font-weight:600} .arow span.s{color:var(--t2)} .arow a{color:var(--brand);font-weight:600;cursor:pointer;display:inline-block;margin-top:2px}
+
+  /* Phase 153 - one session list (chats + agent runs) and full-width tabbed detail */
+  .sfrow .ai{display:inline-block;width:13px;height:13px;vertical-align:-2px;margin-right:5px;color:var(--t3)} .sfrow .ai svg{width:13px;height:13px}
+  .sfchips{display:flex;flex-wrap:wrap;gap:4px;padding:2px 10px 6px}
+  .utbl .badge{white-space:nowrap}
+  .sfchips button{height:22px;padding:0 9px;border-radius:11px;border:1px solid var(--border);background:transparent;color:var(--t2);font:inherit;font-size:11px;font-weight:600;cursor:pointer}
+  .sfchips button.on{background:var(--brand-soft);color:var(--brand);border-color:transparent}
+  .needs{display:flex;align-items:center;gap:9px;margin:2px 8px 8px;padding:9px 11px;border-radius:10px;background:color-mix(in srgb,var(--warn) 14%,transparent);border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);cursor:pointer}
+  .needs .sd{width:8px;height:8px;border-radius:50%;background:var(--warn);flex-shrink:0}
+  .needs b{display:block;font-size:12px;font-weight:700} .needs .nt{font-size:11.5px;color:var(--t2);line-height:1.35}
+  .gdrawer.rich{width:min(1040px,92%)} .gdrawer.rich.full{width:100%}
+  .gdrawer.rich .dhead{display:none}
+  .gdhead .gdx{margin-left:auto;display:flex;gap:4px}
+  .dtabs{display:flex;gap:2px;padding:0 20px;border-bottom:1px solid var(--border);flex-shrink:0}
+  .dtab{background:none;border:none;border-bottom:2px solid transparent;padding:11px 13px;font:inherit;font-size:13px;font-weight:600;color:var(--t2);cursor:pointer;margin-bottom:-1px}
+  .dtab:hover{color:var(--t1)} .dtab.on{color:var(--brand);border-bottom-color:var(--brand)}
+  .gdbody.two{flex-direction:row;flex-wrap:wrap;gap:22px;align-items:flex-start;align-content:flex-start}
+  .dmain{flex:1 1 440px;min-width:0;display:flex;flex-direction:column;gap:16px}
+  .dside{flex:0 1 270px;min-width:230px;border:1px solid var(--border);border-radius:11px;background:var(--inp);padding:14px 16px}
+  .dside h5{margin:0 0 8px} .dside .gmeta{margin-top:6px}
+  .dmain .tablewrap{margin:0}
+  .trow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--border);font-size:13px} .trow:first-child{border-top:none}
+  .trow .tn{font-weight:600;min-width:120px} .trow .td{color:var(--t2);flex:1;font-size:12.5px}
+  .gscrim{position:absolute;inset:0;background:rgba(0,0,0,.18);z-index:5}
+  .gdrawer{position:absolute;top:0;right:0;bottom:0;width:min(460px,92%);background:var(--card);border-left:1px solid var(--border);box-shadow:-10px 0 28px rgba(0,0,0,.18);z-index:6;display:flex;flex-direction:column}
+  .gdhead{display:flex;align-items:center;gap:12px;padding:18px 20px 14px;border-bottom:1px solid var(--border)}
+  .gdhead .gic{width:40px;height:40px}
+  .gdhead h3{margin:0;font-size:16px;font-weight:600}
+  .gdclose{margin-left:auto;width:30px;height:30px;border-radius:8px;border:none;background:transparent;color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .gdclose:hover{background:var(--hover);color:var(--t1)} .gdclose svg{width:16px;height:16px}
+  .gdbody{flex:1;overflow:auto;padding:16px 20px;display:flex;flex-direction:column;gap:16px}
+  .gdbody .lead{font-size:13.5px;line-height:1.6;color:var(--t1);margin:0}
+  .gdbody h5{margin:0 0 7px;font-size:10.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t3)}
+  .gdbody .pre{font-family:'JetBrains Mono',monospace;font-size:12px;line-height:1.55;background:var(--inp);border:1px solid var(--inpb);border-radius:9px;padding:11px 12px;color:var(--t2);white-space:pre-wrap}
+  .gdfoot{display:flex;gap:8px;padding:14px 20px;border-top:1px solid var(--border);align-items:center}
+  .gdfoot .note{font-size:11.5px;color:var(--t3);margin-left:auto}
+
   /* pattern: OVERVIEW (stats + activity) */
   .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:11px;padding:0 22px 16px;flex-shrink:0}
   .stat{border:1px solid var(--border);border-radius:11px;background:var(--card);padding:13px 15px}
@@ -921,6 +1028,7 @@ const S = {
        events:[{t:'Jun 10, 08:00:02',ty:'workflow_created'},{t:'Jun 10, 08:00:03',ty:'plan_revised'},{t:'Jun 10, 08:00:41',ty:'run_started'},{t:'Jun 10, 08:02:15',ty:'run_completed'},{t:'Jun 10, 08:02:15',ty:'acceptance_approved'},{t:'Jun 10, 08:02:15',ty:'completed'}]}
     ],
     note:'The scheduler advances Planning/Running workflows on its own now, so "Run" here means "do it right now" or "resume from Awaiting human" — not "the only way anything happens." Awaiting human is the acceptance gate pausing for a decision it won\'t make alone, same as the running example\'s three-section detail (goal, plan, journal) makes the shell richer than a generic Browse detail — same reason Orchestration\'s detail pane is richer, not a new pattern.'},
+  history:{g:'chat',p:'Browse',t:'History',url:'/history',sub:'Every session',acts:[],items:[],note:'Phase 154 - every chat, agent run, team run and workflow run in one searchable, paged list. Opened from History → under the session list in the rail (Chat and Agents modes alike).'},
   projects:{g:'projects',p:'Browse',t:'Project',url:'/projects/q3-launch',
     note:'Phase 149 — replaces the flat Projects list and the Projects nav group; it opens from the sidebar (the project name), the chat header or the command palette. Browse shell with a tab strip: Conversations, Artifacts, Documents, Memory and Settings, each with a count. Conversations lists yours plus teammates\' Shared ones (folder names stay owner-only); filters are All / Mine / Pinned / Archived. Settings holds general, visibility (Team / Private, Lead only, with a confirm step that lists who keeps access), members and archive / delete; destructive actions sit behind the ⋯ menu. Toggles: view as Lead or Contributor, Team or Private project, project menu, the Team → Private confirm, the New project dialog.'},
   command:{g:'admin',p:'Overview',t:'Command Center',url:'/command',sub:'What is Sovrant doing right now?',
@@ -1002,13 +1110,20 @@ function buildIndex(){
   ).join('');
 }
 
-function go(k){ cur=k; navOpen=null; projOverlay=null; const g=S[k].g; if(g==='agents') sbMode='agents'; else if(g==='chat'||g==='projects') sbMode='chat'; buildIndex(); render(); }
+function go(k){ cur=k; gSel=-1; gCat='All'; gPage=1; gNew=false; navOpen=null; projOverlay=null; const g=S[k].g; if(g==='agents') sbMode='agents'; else if(g==='chat'||g==='projects') sbMode='chat'; buildIndex(); render(); }
 function toggleGroup(k){ const open = navOpen===null ? S[cur].g : navOpen; navOpen = open===k ? '' : k; render(); }
 function toggleTall(){ const on=document.body.classList.toggle('tall'); document.getElementById('tallBtn').classList.toggle('on',on); render(); }
 function toggleFlyout(){ railFlyout=!railFlyout; document.getElementById('flyBtn').classList.toggle('on',railFlyout); if(railFlyout&&railOpen) toggleRail(); else render(); }
 function toggleRail(){ railOpen=!railOpen; document.getElementById('railBtn').classList.toggle('on',railOpen);
   document.getElementById('railBtn').textContent = railOpen?'Collapse rail':'Expand rail'; render(); }
-function setChatState(v){ chatState=v; render(); }
+let sessMode=false;
+function setChatState(v){
+  /* 'sessions' collapses the project tree and shows every session so the single list (chats + agent runs) is on screen. */
+  if(v==='sessions'){ sessMode=true; projOpen=new Set(); scope='all'; sbMode='chat'; }
+  else if(sessMode){ sessMode=false; projOpen=new Set(['q3']); scope='q3'; }
+  chatState=v; render();
+  if(v==='sessions'){ const h=[...document.querySelectorAll('.sbh')].find(e=>e.textContent.startsWith('Recent')); if(h){ const sc=h.closest('.sublist')||h.parentElement; sc.scrollTop=h.offsetTop-40; } }
+}
 let loginState='signin', welcomeRole='admin', homeState='returning', homeTab='overview', homeGlance=false, mcpState='ok', mcpMenu=false, plusMenu=false;
 function setHomeTab(v){ homeTab=v; render(); }
 function toggleGlance(){ homeGlance=!homeGlance; render(); }
@@ -1212,7 +1327,201 @@ function usersDetailHTML(sel){
     <div style="display:flex;gap:8px;margin-top:16px">${signins.length?'<button class="btn">Sign out everywhere</button>':''}${sel.n==='jordan@example.com'?'<button class="btn pri">Approve</button>':''}<button class="btn">Reset password</button></div>`;
 }
 
+
+/* Phase 153 - Knowledge pages: card gallery + side drawer (docs/design/README.md, "Gallery + drawer"). */
+let gSel=-1, gCat='All', gMember=false, gPage=1, gSize=12;
+function setGPage(p){ gPage=p; gSel=-1; render(); }
+function setGSize(n){ gSize=n; gPage=1; gSel=-1; render(); }
+const GTOTAL={skills:32,tools:58,templates:21,documents:44,memory:120,artifacts:3}; /* real list sizes; the mock repeats its sample cards to fill a page */
+function openG(i){ gSel=i; gTab=0; render(); }
+function closeG(){ gSel=-1; gNew=false; gFull=false; if(typeof provAdd!=='undefined') provAdd=false; render(); }
+function setGCat(c){ gCat=c; gSel=-1; gPage=1; render(); }
+function toggleGMember(){ gMember=!gMember; render(); }
+const GAL = {
+  skills:{noun:'skill', cats:['Engineering','Writing','Research','Operations'], items:[
+    {n:'Architecture decision',sub:'/adr',cat:'Engineering',ic:'workflow',d:'Capture a design decision with its context, the options considered and the consequences, so the team can find the why later.',m:['4 tools','1 agent'],by:['architect'],pre:'1. Restate the decision in one sentence\n2. List options with trade-offs\n3. Record the choice and what it rules out'},
+    {n:'Code review',sub:'/review',cat:'Engineering',ic:'trust',d:'Review a change for correctness, security and maintainability, and report findings ranked by severity.',m:['4 tools','1 agent'],by:['code-reviewer']},
+    {n:'Article writing',sub:'/article',cat:'Writing',ic:'file-markdown',d:'Draft a long-form article from an outline, in your brand voice, with sources called out for checking.',m:['4 tools','0 agents'],by:[]},
+    {n:'Brand voice',sub:'/brand-voice',cat:'Writing',ic:'chat',d:'Rewrite text so it sounds like your team: tone, vocabulary and things to avoid, learned from your style notes.',m:['3 tools','0 agents'],by:[]},
+    {n:'Deep research',sub:'/research',cat:'Research',ic:'search',d:'Break a question into sub-questions, search several sources, and return a cited summary with open questions.',m:['5 tools','1 agent'],by:['researcher']},
+    {n:'Doc lookup',sub:'/docs-lookup',cat:'Research',ic:'knowledge',d:'Find the answer in your documents and memory first, and say plainly when nothing relevant exists.',m:['5 tools','0 agents'],by:[]},
+    {n:'Billing ops',sub:'/billing',cat:'Operations',ic:'automation',d:'Walk through invoice and subscription checks, flag mismatches, and prepare the follow-up for finance.',m:['4 tools','1 agent'],by:['billing-ops']},
+    {n:'Codebase onboarding',sub:'/onboard',cat:'Engineering',ic:'folder',d:'Map an unfamiliar repository: structure, entry points, build and test commands, and where to start reading.',m:['5 tools','0 agents'],by:[]},
+    {n:'Autonomous loop',sub:'/loop',cat:'Operations',ic:'sequential',d:'Keep working on a task in steps, checking its own results, and stop to ask when it needs a decision.',m:['11 tools','0 agents'],by:[]}]},
+  tools:{noun:'tool', cats:['Files','Search','Shell','Network','Quality'], items:[
+    {n:'Read file',sub:'Read',cat:'Files',ic:'file',d:'Read a file from the workspace, optionally a line range. Never changes anything.',m:['Read-only'],tag:['Read-only','b-mut']},
+    {n:'Edit file',sub:'Edit',cat:'Files',ic:'rename',d:'Make a precise replacement inside a file. Asks first unless the project allows edits.',m:['Asks first'],tag:['Needs approval','b-warn']},
+    {n:'Grep',sub:'Grep',cat:'Search',ic:'search',d:'Search file contents with a pattern and return matching lines with their locations.',m:['Read-only'],tag:['Read-only','b-mut']},
+    {n:'Run command',sub:'Bash',cat:'Shell',ic:'tool',d:'Run a shell command. Blocked commands and protected files from Governance always apply.',m:['Governed'],tag:['Needs approval','b-warn']},
+    {n:'Web search',sub:'WebSearch',cat:'Network',ic:'integration-search',d:'Search the web and return result titles, links and short excerpts.',m:['Network'],tag:['Read-only','b-mut']},
+    {n:'Validate code',sub:'CodeValidate',cat:'Quality',ic:'allow',d:'Run structural quality gates on generated code: layout, naming, tests present, no stray secrets.',m:['Read-only'],tag:['Read-only','b-mut']}]},
+  templates:{noun:'template', cats:['.NET','Node','Rust','Python'], items:[
+    {n:'.NET web API',sub:'dotnet-webapi',cat:'.NET',ic:'package',d:'A minimal ASP.NET Core API with health checks, tests and a Dockerfile, ready to run.',m:['C#','.NET 10'],tag:['Built-in','b-mut']},
+    {n:'Node + Express',sub:'node-express',cat:'Node',ic:'package',d:'A TypeScript Express service with linting, a test runner and sensible folder layout.',m:['TypeScript','Node 22'],tag:['Built-in','b-mut']},
+    {n:'Rust + Axum',sub:'rust-axum',cat:'Rust',ic:'package',d:'An Axum service with structured logging, error types and integration tests.',m:['Rust','1.83'],tag:['Built-in','b-mut']},
+    {n:'Python FastAPI',sub:'python-fastapi',cat:'Python',ic:'package',d:'A FastAPI app with typed models, pytest and a uv-managed environment.',m:['Python','3.13'],tag:['Built-in','b-mut']}]},
+  documents:{noun:'document', cats:['Business','Construction','Education'], items:[
+    {n:'Statement of Work',sub:'Word',cat:'Business',ic:'file-word',d:'Scope, deliverables, schedule and acceptance criteria, filled in from what you tell the agent.',m:['Word','Editable'],tag:['Standard','b-mut']},
+    {n:'Project status report',sub:'Word',cat:'Business',ic:'file-word',d:'A one-page weekly status: progress, risks, decisions needed and next steps.',m:['Word'],tag:['Standard','b-mut']},
+    {n:'Bid proposal',sub:'PDF',cat:'Construction',ic:'file-pdf',d:'A structured bid with scope, pricing table, assumptions and terms, exported as a PDF.',m:['Structured PDF'],tag:['Built-in','b-brand']},
+    {n:'Daily construction log',sub:'Word',cat:'Construction',ic:'file-word',d:'Weather, crews, work done, delays and safety notes for one day on site.',m:['Word'],tag:['Standard','b-mut']},
+    {n:'Loan amortization',sub:'Excel',cat:'Business',ic:'file-sheet',d:'A payment schedule with interest and principal split, built from a few inputs.',m:['Excel'],tag:['Built-in','b-brand']},
+    {n:'Lesson plan',sub:'Word',cat:'Education',ic:'file-word',d:'Objectives, activities, materials and assessment for a single lesson.',m:['Word'],tag:['Standard','b-mut']}]},
+  memory:{noun:'memory', cats:['User','Project'], items:[
+    {n:'Prefers concise answers',sub:'user · Aug 2',cat:'User',ic:'private',d:'Short answers first; detail only when asked.',m:['Private'],tag:['Private','b-mut']},
+    {n:'Launch is 14 Oct',sub:'project · Jun 2',cat:'Project',ic:'workspace',d:'The Q3 launch date everyone is working to. Anything that slips it needs sign-off.',m:['Shared'],tag:['Shared','b-ok']},
+    {n:'Pricing review is owned by Priya',sub:'project · Jun 4',cat:'Project',ic:'team',d:'Send pricing questions and changes to Priya Shah before editing the pricing page.',m:['Shared'],tag:['Shared','b-ok']},
+    {n:'Avoid naming competitors in copy',sub:'project · Jun 9',cat:'Project',ic:'warning',d:'Use "alternatives" instead; legal asked for this in May.',m:['Shared'],tag:['Shared','b-ok']}]},
+  artifacts:{noun:'artifact', cats:['Documents','Spreadsheets','Archives'], items:[
+    {n:'launch-plan.md',sub:'4.2 KB · Jun 3',cat:'Documents',ic:'file-markdown',d:'The launch plan the agent wrote in the Q3 launch project: milestones, owners and risks.',m:['text/markdown']},
+    {n:'pricing-model.xlsx',sub:'18 KB · Jun 5',cat:'Spreadsheets',ic:'file-sheet',d:'Three pricing scenarios with margin and break-even, built from the numbers in chat.',m:['Excel']},
+    {n:'press-kit.zip',sub:'2.1 MB · Jun 8',cat:'Archives',ic:'package',d:'Logos, screenshots and the boilerplate paragraph, bundled for the press.',m:['zip']}]}
+};
+function pagerHTML(from,cnt,total,pages){
+  if(total<=12) return `<div class="gpager"><span>${total} item${total===1?'':'s'}</span></div>`;
+  const nums=[]; for(let p=1;p<=pages;p++) if(p===1||p===pages||Math.abs(p-gPage)<=1) nums.push(p); else if(nums[nums.length-1]!=='…') nums.push('…');
+  const b=nums.map(p=>p==='…'?'<span class="gap">…</span>':`<button class="gpg${p===gPage?' on':''}" onclick="setGPage(${p})" ${p===gPage?'aria-current="page"':''}>${p}</button>`).join('');
+  return `<div class="gpager" role="navigation" aria-label="Pages"><span>${from+1}–${from+cnt} of ${total}</span><span class="gsp"></span>
+    <label>Per page <select onchange="setGSize(+this.value)">${[12,24,48].map(n=>`<option${gSize===n?' selected':''}>${n}</option>`).join('')}</select></label>
+    <button class="gpg" ${gPage===1?'disabled':''} onclick="setGPage(${gPage-1})" aria-label="Previous page">‹</button>${b}<button class="gpg" ${gPage===pages?'disabled':''} onclick="setGPage(${gPage+1})" aria-label="Next page">›</button></div>`;
+}
+
+/* ---- Phase 153: Agents + Admin on the gallery/drawer/table patterns ---- */
+let gNew=false, gDirty=false;
+function openGNew(){ gNew=true; gSel=-1; render(); }
+const GALMAP={Skills:'skills',Tools:'tools','Code Templates':'templates',Documents:'documents',Memory:'memory',Artifacts:'artifacts',
+  Agents:'agentlib',Orchestration:'orchestration',Workflows:'workflows',Providers:'providers',Workspaces:'workspaces','Platform Integrations':'platformint','System Integrations':'systemint'};
+Object.assign(GTOTAL,{agentlib:25,providers:3});
+Object.assign(GAL,{
+  agentlib:{noun:'agent',cats:['Planner','Coder','Reviewer','General','Executor'],admin:1,items:[
+    {n:'architect',sub:'Planner · High',cat:'Planner',ic:'agents',tone:'',d:'Plans a change before any code is written: reads the codebase, lists the steps and flags the risky ones.',m:['Read','Grep','Glob'],tag:['High','b-brand'],pre:'You are a planning agent. Read first, never edit.\nReturn: goal, steps, risks, and what you would check first.',tools:['Read','Grep','Glob']},
+    {n:'coder',sub:'Coder · Standard',cat:'Coder',ic:'agents',tone:'c-ok',d:'Writes and changes code to match a plan, runs the tests, and reports what it changed.',m:['All tools'],tag:['Standard','b-mut'],pre:'Make the smallest change that satisfies the plan.\nRun the tests before saying you are done.',tools:['All tools']},
+    {n:'build-error-resolver',sub:'Coder · Standard',cat:'Coder',ic:'agents',tone:'c-ok',d:'Reads a failing build, finds the cause and fixes it with the smallest edit.',m:['Read','Grep','Glob','Bash'],tag:['Standard','b-mut'],tools:['Read','Grep','Glob','Bash']},
+    {n:'code-reviewer',sub:'Reviewer · High',cat:'Reviewer',ic:'agents',tone:'c-warn',d:'Reviews a change for correctness, security and maintainability and ranks the findings.',m:['Read','Grep','Glob'],tag:['High','b-brand'],tools:['Read','Grep','Glob']},
+    {n:'compliance-reviewer',sub:'Reviewer · High',cat:'Reviewer',ic:'agents',tone:'c-warn',d:'Checks work against your policies and says which rule each finding breaks.',m:['Read','Grep','Glob'],tag:['High','b-brand'],tools:['Read','Grep','Glob']},
+    {n:'chief-of-staff',sub:'General · High',cat:'General',ic:'agents',tone:'c-info',d:'Keeps a project moving: triages requests, drafts updates and hands work to the right agent.',m:['Read','Grep','Edit','+2'],tag:['High','b-brand'],tools:['Read','Grep','Glob','Bash','Edit','WebSearch']},
+    {n:'content-writer',sub:'General · Standard',cat:'General',ic:'agents',tone:'c-info',d:'Drafts and edits copy in your brand voice, with sources called out for checking.',m:['Read','Write','Edit','WebSearch'],tag:['Standard','b-mut'],tools:['Read','Write','Edit','WebSearch']},
+    {n:'data-analyst',sub:'General · Standard',cat:'General',ic:'agents',tone:'c-info',d:'Answers questions from your data: runs queries, builds the table or chart and explains it.',m:['Read','Grep','Bash'],tag:['Standard','b-mut'],tools:['Read','Grep','Glob','Bash']},
+    {n:'e2e-test-runner',sub:'Executor · Standard',cat:'Executor',ic:'agents',tone:'c-mut',d:'Runs end-to-end tests, captures failures with their context and reports what broke.',m:['Read','Bash','Grep'],tag:['Standard','b-mut'],tools:['Read','Bash','Grep']},
+    {n:'executor',sub:'Executor · Standard',cat:'Executor',ic:'agents',tone:'c-mut',d:'Carries out a defined list of steps exactly, and stops to ask when a step is unclear.',m:['Bash','PowerShell','Read'],tag:['Standard','b-mut'],tools:['Bash','PowerShell','Read']}]},
+  orchestration:{noun:'team',cats:['Sequential','Parallel','Swarm','Templates'],admin:1,items:[
+    {n:'test',sub:'Parallel · 1 agent',cat:'Parallel',ic:'team',tone:'',d:'Your team. Runs its members side by side and merges their answers.',m:['1 agent','Parallel'],tag:['Parallel','b-mut'],idx:0,embed:1},
+    {n:'Research team',sub:'Template · Parallel',cat:'Templates',ic:'parallel',tone:'c-info',d:'Three researchers search different sources at once and a writer merges the findings into one cited summary.',m:['3 agents','Parallel'],tag:['Template','b-brand'],members:['researcher','researcher','content-writer']},
+    {n:'Review pipeline',sub:'Template · Sequential',cat:'Templates',ic:'sequential',tone:'c-warn',d:'A coder makes the change, a reviewer checks it, and a test runner confirms nothing broke - in that order.',m:['3 agents','Sequential'],tag:['Template','b-brand'],members:['coder','code-reviewer','e2e-test-runner']},
+    {n:'Best-practice swarm',sub:'Template · Swarm',cat:'Templates',ic:'swarm',tone:'c-ok',d:'Many agents work on parts of a larger task and a lead agent coordinates them.',m:['5+ agents','Swarm'],tag:['Template','b-brand'],members:['architect','coder','coder','code-reviewer','executor']}]},
+  providers:{noun:'provider',cats:['Cloud','Local'],admin:1,items:[
+    {n:'OpenAI',sub:'api.openai.com',cat:'Cloud',ic:'provider-cloud',tone:'c-ok',d:'Connected and answering. Used in 3 workspaces.',m:['14 models','3 workspaces'],tag:['Enabled','b-ok'],ws:['All personal workspaces','Engineering','Marketing']},
+    {n:'OpenRouter',sub:'openrouter.ai',cat:'Cloud',ic:'provider-cloud',tone:'c-warn',d:'The API key was rejected (401). Chats that use this provider fail until the key is replaced.',m:['120 models','2 workspaces'],tag:['Key expired','b-warn'],ws:['Engineering','Marketing'],bad:1},
+    {n:'Ollama',sub:'localhost:11434',cat:'Local',ic:'provider-local',tone:'c-mut',d:'Not running on this server. Start Ollama, or remove the provider if you no longer use it.',m:['Offline'],tag:['Offline','b-mut'],ws:[]}]},
+  workspaces:{noun:'workspace',cats:['Personal','Team'],admin:1,dyn:1},
+  workflows:{noun:'workflow',cats:['Running','Needs you','Done'],admin:0,dyn:1},
+  platformint:{noun:'MCP server',cats:['Connected','Needs attention'],admin:1,dyn:1},
+  systemint:{noun:'integration',cats:[],admin:1,items:[]}
+});
+function galData(key,s){
+  if(key==='workflows') return {...GAL.workflows,items:S.workflows.items.map((it,i)=>({n:it.n,sub:it.b.join(' · '),cat:it.tag[0]==='Running'?'Running':(it.tag[0]==='Awaiting human'?'Needs you':'Done'),ic:'workflow',tone:it.tag[0]==='Awaiting human'?'c-warn':'',d:it.goal,m:[it.steps.length+' steps'],tag:it.tag,idx:i,embed:1}))};
+  if(key==='workspaces') return {...GAL.workspaces,items:S.workspaces.items.map((it,i)=>({n:it.n,sub:it.b[0],cat:i?'Team':'Personal',ic:'workspace',tone:i?'c-info':'',d:i===0?"One default set of models and integrations for everyone's personal workspace.":'Choose which providers, integrations and people this workspace has.',m:[it.b[1]],tag:it.tag,idx:i,embed:1}))};
+  if(key==='platformint'){ const ms=mcpScreen(S.platformint); return {...GAL.platformint,items:ms.items.map((it,i)=>({n:it.n,sub:it.b[0],cat:it.tag[0]==='Connected'?'Connected':'Needs attention',ic:'integrations',tone:it.tag[0]==='Connected'?'c-ok':'c-warn',d:i===0?'Image and character tools for agents, from api.pixellab.ai.':'Repositories, issues and pull requests.',m:[it.b[0]],tag:it.tag,idx:i,embed:i===0}))}; }
+  return GAL[key];
+}
+function drawerShell(cls,ic,tone,title,sub,body,foot){
+  return `<div class="gscrim" onclick="closeG()"></div><aside class="gdrawer ${cls||''}" role="dialog" aria-label="${title}">
+    <div class="gdhead"><span class="gic ${tone||''}">${sv(ic,2)}</span><div><h3>${title}</h3><div class="gsub plain">${sub||''}</div></div><button class="gdclose" onclick="closeG()" aria-label="Close">${sv(ICONS.close,2)}</button></div>
+    <div class="gdbody">${body}</div>${foot?`<div class="gdfoot">${foot}</div>`:''}</aside>`;
+}
+function newFormHTML(key,g){
+  if(key==='providers') return drawerShell('embed wide',ICONS['provider-cloud'],'','Add provider','Connect a model provider',addProviderHTML(),'');
+  const fields = key==='agentlib'
+    ? '<label>Name<input placeholder="e.g. release-notes-writer"></label><label>Role<input placeholder="Planner, Coder, Reviewer…"></label><label>Instructions<textarea placeholder="What should this agent do, and what should it never do?"></textarea></label>'
+    : '<label>Name<input placeholder="Name your '+g.noun+'"></label><label>Description<textarea placeholder="What is it for?"></textarea></label>';
+  return drawerShell('',ICONS.add,'','New '+g.noun,'',`<div class="gform">${fields}</div>`,`<button class="btn pri" onclick="closeG()">Create ${g.noun}</button><button class="btn" onclick="closeG()">Cancel</button>`);
+}
+function galBody(key,x,g){
+  if(key==='workflows') return workflowDetailHTML(S.workflows.items[x.idx]);
+  if(key==='workspaces') return workspaceModelsHTML(S.workspaces.items[x.idx]);
+  if(key==='platformint' && x.idx===0) return mcpDetailHTML();
+  if(key==='orchestration' && x.idx===0) return orchTeamDetailHTML(S.orchestration.items[0]);
+  let h=`<p class="lead">${x.d}</p>`;
+  if(x.pre) h+=`<div><h5>${key==='agentlib'?'Instructions':'How it works'}</h5><div class="pre">${x.pre}</div></div>`;
+  if(x.tools) h+=`<div><h5>Tools</h5><div class="gmeta">${x.tools.map(t=>`<span class="gm">${t}</span>`).join('')}</div></div>`;
+  if(x.members) h+=`<div><h5>Members</h5><div class="gmeta">${x.members.map(t=>`<span class="gm">${t}</span>`).join('')}</div></div>`;
+  if(x.ws) h+=`<div><h5>Enabled in</h5><div class="gmeta">${x.ws.length?x.ws.map(t=>`<span class="gm">${t}</span>`).join(''):'<span class="mut">No workspaces</span>'}</div></div>`;
+  h+=`<div><h5>Details</h5><dl class="kv" style="border-top:none;padding:0"><dt>Kind</dt><dd>${g.noun}</dd><dt>Source</dt><dd>${x.tag&&x.tag[0]==='Built-in'?'Built in to Sovrant':'Managed by your admin'}</dd><dt>Updated</dt><dd>2026-06-09</dd></dl></div>`;
+  return h;
+}
+function galFoot(key,x){
+  if(key==='agentlib') return `<button class="btn pri">Chat as ${x.n}</button><button class="btn">Run…</button>${gMember?'<span class="note">Managed by your admin</span>':'<button class="btn">Edit</button><button class="btn">Duplicate</button>'}`;
+  if(key==='orchestration' && x.members) return `<button class="btn pri">Use this template</button><button class="btn">Preview</button>`;
+  if(key==='providers') return `<button class="btn pri">Test connection</button><button class="btn">${x.bad?'Replace key':'Edit'}</button><button class="btn">Remove</button>`;
+  if(key==='platformint' && x.idx===1) return `<button class="btn">Edit</button><button class="btn">Disconnect</button>`;
+  return '';
+}
+function usersTableHTML(s){
+  const rows=s.items.map((it,i)=>{
+    const ini=it.n.slice(0,2).toUpperCase();
+    return `<tr class="${gSel===i?'on':''}" onclick="openG(${i})"><td><div class="who"><span class="uav">${ini}</span><div>${it.n}</div></div></td>
+      <td><span class="badge ${it.b[0]==='Admin'?'b-brand':'b-mut'}" style="margin:0">${it.b[0]}</span></td>
+      <td>${it.tag?`<span class="badge ${it.tag[1]}" style="margin:0">${it.tag[0]}</span>`:'<span class="mut">—</span>'}</td>
+      <td class="mut">${it.b[1]}</td><td class="mut">2026-09-14</td>
+      <td style="text-align:right"><button class="rowmenu" aria-label="Actions" onclick="event.stopPropagation()">${sv(ICONS.more,2)}</button></td></tr>`;}).join('');
+  const x=gSel>=0?s.items[gSel]:null;
+  const drawer = gNew
+    ? drawerShell('',ICONS.add,'','Invite someone','They get an email with a sign-up link',`<div class="gform"><label>Email<input placeholder="name@company.com"></label><label>Role<input value="Member"></label></div>`,`<button class="btn pri" onclick="closeG()">Send invite</button><button class="btn" onclick="closeG()">Cancel</button>`)
+    : (x ? richDrawer('users',{n:x.n,sub:x.b[0],ic:'team',tone:'',tag:x.tag,m:[x.b[1]],user:x},{noun:'user'},(x.n==='jordan@example.com'?'<button class="btn pri">Approve</button>':'')+'<button class="btn">Sign out everywhere</button>') : '');
+  const chips=[['All',4],['Admins',1],['Members',3],['Pending',1]].map(([c,n],i)=>`<button class="gchip${i===0?' on':''}">${c}<span class="n">${n}</span></button>`).join('');
+  return `<div class="ph"><div><h2>Users</h2><div class="sub">4 users</div></div><div class="acts"><button class="btn pri" onclick="openGNew()">${sv(I.plus,2.4)}Invite</button><button class="btn ghost">${sv(I.refresh,2)}Refresh</button></div></div>
+    <div class="gwrap"><div class="gtools"><div class="search">${sv(I.search,2)}<input placeholder="Search people…"></div><div class="gchips">${chips}</div></div>
+    <div class="ggrid" style="display:block;padding:0"><div class="utbl"><table><thead><tr><th>Person</th><th>Role</th><th>Status</th><th>Signed in</th><th>Joined</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>${drawer}</div>`;
+}
+function galleryHTML(s){
+  const key=GALMAP[s.t];
+  const g=galData(key,s);
+  const all=g.items, total=GTOTAL[key]||all.length;
+  const isMine=key==='memory'||key==='artifacts';
+  const base=gCat==='All'?all:all.filter(x=>x.cat===gCat);
+  const catCount=c=>c==='All'?total:Math.round(total*all.filter(x=>x.cat===c).length/Math.max(1,all.length));
+  const catTotal=catCount(gCat);
+  const pages=Math.max(1,Math.ceil(catTotal/gSize)); if(gPage>pages) gPage=pages;
+  const from=(gPage-1)*gSize, cnt=Math.min(gSize,catTotal-from);
+  const shown=base.length?Array.from({length:cnt},(_,i)=>base[(from+i)%base.length]):[];
+  const chips=g.cats.length?['All',...g.cats].map(c=>`<button class="gchip${gCat===c?' on':''}" onclick="setGCat('${c}')">${c}<span class="n">${catCount(c)}</span></button>`).join(''):'';
+  const cards=shown.map((x,i)=>`<div class="gcard${gSel===i?' on':''}" onclick="openG(${i})" tabindex="0">
+      <div class="gtop"><span class="gic ${x.tone||''}">${sv(ICONS[x.ic]||ICONS.knowledge,2)}</span><div class="gtt"><div class="gnm">${x.n}</div><div class="gsub${x.sub&&x.sub[0]==='/'?'':' plain'}">${x.sub}</div></div>${x.tag?`<span class="badge ${x.tag[1]}" style="margin:0">${x.tag[0]}</span>`:''}</div>
+      <div class="gdesc">${x.d}</div>
+      <div class="gmeta">${x.m.map(t=>`<span class="gm">${t}</span>`).join('')}${gMember&&!isMine&&!g.admin?`<span class="use">Use in chat →</span>`:''}${key==='agentlib'?'<span class="use">Chat as →</span>':''}</div></div>`).join('');
+  const empty=!all.length?`<div class="empty" style="grid-column:1/-1;padding:60px 20px">${sv(I.box,1.6)}<div class="h">Nothing connected yet</div><div class="p">System integrations connect Sovrant to the tools your whole team uses.</div><button class="btn pri" style="margin-top:6px" onclick="openGNew()">Add the first one</button></div>`:'';
+  const x = gSel>=0 ? shown[gSel] : null;
+  const canEdit = !gMember && key!=='tools';
+  let drawer='';
+  if(gNew) drawer=newFormHTML(key,g);
+  else if(x){
+    if(KRICH.has(key)){
+      drawer=richDrawer(key,x,g,knowFoot(key,x));
+    } else if(g.admin || key==='workflows' || x.embed){
+      drawer=RICH[key] ? richDrawer(key,x,g,galFoot(key,x)) : drawerShell((x.embed?'embed wide':''),ICONS[x.ic]||ICONS.knowledge,x.tone,x.n,x.sub,galBody(key,x,g),galFoot(key,x));
+    } else {
+      drawer=`<div class="gscrim" onclick="closeG()"></div><aside class="gdrawer" role="dialog" aria-label="${x.n}">
+        <div class="gdhead"><span class="gic">${sv(ICONS[x.ic]||ICONS.knowledge,2)}</span><div><h3>${x.n}</h3><div class="gsub${x.sub&&x.sub[0]==='/'?'':' plain'}">${x.sub}</div></div><button class="gdclose" onclick="closeG()" aria-label="Close">${sv(ICONS.close,2)}</button></div>
+        <div class="gdbody"><p class="lead">${x.d}</p>
+          ${x.pre?`<div><h5>How it works</h5><div class="pre">${x.pre}</div></div>`:''}
+          ${x.by&&x.by.length?`<div><h5>Used by</h5><div class="gmeta">${x.by.map(a=>`<span class="gm">${a}</span>`).join('')}</div></div>`:''}
+          <div><h5>Details</h5><dl class="kv" style="border-top:none;padding:0"><dt>Kind</dt><dd>${g.noun}</dd><dt>Source</dt><dd>${x.tag&&x.tag[0]==='Built-in'?'Built in to Sovrant':'Managed by your admin'}</dd><dt>Updated</dt><dd>2026-06-09</dd></dl></div></div>
+        <div class="gdfoot">${isMine?`<button class="btn pri">${key==='memory'?'Edit':'Open'}</button><button class="btn">${key==='memory'?'Delete':'Download'}</button>`:`<button class="btn pri">Use in chat</button>${canEdit?'<button class="btn">Edit</button><button class="btn">Copy as new</button>':''}`}
+          ${gMember&&!isMine?'<span class="note">Managed by your admin</span>':''}</div></aside>`;
+    }
+  }
+  const canNew = isMine ? false : (g.admin ? true : !gMember);
+  const acts = isMine ? (s.acts||[]) : (canNew ? [['New '+g.noun,1]] : []);
+  const sub = `${total} ${g.noun}${total===1?'':'s'}${key==='platformint'&&mcpState!=='ok'?' · 1 unavailable':''}`;
+  const head = `<div class="ph"><div><h2>${s.t}</h2><div class="sub">${sub}</div></div><div class="acts">${acts.map(([t,p])=>`<button class="btn${p?' pri':''}" ${p?'onclick="openGNew()"':''}>${p?sv(I.plus,2.4):''}${t}</button>`).join('')}<button class="btn ghost">${sv(I.refresh,2)}Refresh</button></div></div>`;
+  const tabs = s.t==='Workspaces' ? wsTabsHTML() : '';
+  return `${head}${tabs}<div class="gwrap"><div class="gtools"><div class="search">${sv(I.search,2)}<input placeholder="Search ${s.t.toLowerCase()}…"></div><div class="gchips">${chips}</div><span class="gsp"></span>${g.cats.length?`<span class="gsort">${sv(ICONS['sort-asc'],2)}Name</span>`:''}</div>
+    <div class="ggrid">${cards||empty}</div>${all.length?pagerHTML(from,cnt,catTotal,pages):''}${drawer}</div>`;
+}
 function browseHTML(s){
+  if(s.t==='History') return historyHTML(s);
+  if(s.t==='Users') return usersTableHTML(s);
+  if(GALMAP[s.t] && !(s.t==='Workspaces'&&wsTab==='admin') && !(s.t==='Orchestration'&&orchView==='defaults')) { if(s.t==='Providers'&&provAdd) gNew=true; return galleryHTML(s); }
   if(s.t==='Platform Integrations') s=mcpScreen(s);
   const selIdx = s.t==='Workspaces' && wsSel==='team' ? 1 : 0;
   const items=(s.items||[]).map((it,i)=>
@@ -1256,8 +1565,12 @@ function overviewHTML(s){
     .map(([k,t,st,when])=>`<tr><td><span class="badge b-mut" style="margin:0">${k}</span></td>
       <td><span class="ttl"><span style="display:flex;color:var(--t3)">${sv(I.lock,2.2)}</span>${t}</span></td>
       <td class="mut">${st}</td><td class="mut">alex.morgan@example.com</td><td class="num">${when}</td><td class="mut">—</td></tr>`).join('');
+  const attn = `<div class="attn"><h4>Needs attention</h4>
+    <div class="arow"><span class="dot f"></span><div><b>OpenRouter key expired</b><span class="s">Chats that use it fail with a 401.</span><br><a>Replace key →</a></div></div>
+    <div class="arow"><span class="dot"></span><div><b>1 person waiting for approval</b><span class="s">jordan@example.com asked to join.</span><br><a>Review →</a></div></div>
+    <div class="arow"><span class="dot"></span><div><b>pixellab is unavailable</b><span class="s">Could not reach api.pixellab.ai.</span><br><a>Retry →</a></div></div></div>`;
   return `${phHTML(s)}<div class="stats">${stats}</div>
-    <div class="tablewrap"><table><thead><tr><th>Kind</th><th>Title</th><th>Status</th><th>Owner</th><th>Last activity</th><th>Cost</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="ovgrid"><div class="tablewrap"><table><thead><tr><th>Kind</th><th>Title</th><th>Status</th><th>Owner</th><th>Last activity</th><th>Cost</th></tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
 function fsecHTML(secs){
@@ -1276,7 +1589,11 @@ function fsecHTML(secs){
   }).join('')}</div>`).join('');
 }
 function settingsHTML(s){
-  return `${phHTML(s)}<div class="form">${fsecHTML(s.secs)}</div>`;
+  /* Phase 153: sections sit in a responsive grid (two or more columns on a wide window) instead of one 760px column;
+     Governance and Trust Boundary get a sticky save bar when something changed; Diagnostics leads with a status summary. */
+  const strip = s.t==='Diagnostics' ? `<div class="stats"><div class="stat"><div class="lab">Healthy</div><div class="val">3</div></div><div class="stat"><div class="lab">Failing</div><div class="val" style="color:var(--fail)">1</div></div><div class="stat"><div class="lab">Offline</div><div class="val">1</div></div><div class="stat"><div class="lab">Last checked</div><div class="val" style="font-size:16px;padding-top:6px">just now</div></div></div>` : '';
+  const bar = (s.t==='Governance'||s.t==='Trust Boundary') && gDirty ? `<div class="sbar"><span><b>Unsaved changes</b> - they apply to everyone in this workspace once saved.</span><span class="sp"></span><button class="btn" onclick="gDirty=false;render()">Discard</button><button class="btn pri" onclick="gDirty=false;render()">Save changes</button></div>` : '';
+  return `${phHTML(s)}${strip}<div class="sgrid">${fsecHTML(s.secs)}</div>${bar}`;
 }
 
 /* Orchestration's detail pane is richer than a generic Browse detail —
@@ -1396,14 +1713,14 @@ const SBP = {
   q3:[
     {k:'f',d:1,n:'Proposals',ct:3,open:true,id:'proposals'},
       {k:'f',d:2,n:'Drafts',ct:1,id:'drafts'},
-      {k:'s',d:2,n:'Proposal draft v2',mt:'Agent · proposal-writer',on:true},
-      {k:'s',d:2,n:'Pricing comparison',mt:'Swarm · 1 run'},
+      {k:'s',d:2,n:'Proposal draft v2',mt:'Agent · proposal-writer',on:true,ag:'done'},
+      {k:'s',d:2,n:'Pricing comparison',mt:'Swarm · 1 run',ag:'run',kind:'team'},
     {k:'f',d:1,n:'Research',ct:2},
     {k:'s',d:1,n:'Kickoff notes',id:'kickoff'},
-    {k:'s',d:1,n:'Weekly status report',mt:'<span class="ok">● Workflow · Running</span>'}
+    {k:'s',d:1,n:'Weekly status report',mt:'Workflow · Running',ag:'run',kind:'wf'}
   ],
   billing:[
-    {k:'s',d:1,n:'Backfill dry-run report',mt:'Agent · coder'},
+    {k:'s',d:1,n:'Backfill dry-run report',mt:'Agent · coder',ag:'done'},
     {k:'s',d:1,n:'Invoice edge cases'},
     {k:'s',d:1,n:'Usage-based pricing plan',mt:'Workflow · Running'},
     {k:'s',d:1,n:'Finance review notes'}
@@ -1415,13 +1732,13 @@ const SBP = {
 };
 /* Date-grouped recents. "No project" bucket, or everything when the scope is All conversations. */
 const RECENT_NONE = [
-  ['Today',[{n:'Fix OpenRouter 401 fallback bug'},{n:'Draft v1.5.0 changelog + PR notes'}]],
-  ['Yesterday',[{n:'#support triage',mt:'Webhook · slack'},{n:'Workflow: Q3 vendor review',mt:'Workflow · Review · 2 runs'}]],
+  ['Today',[{n:'Rotate expired OpenRouter key',mt:'Workflow · Awaiting human',ag:'need',kind:'wf'},{n:'Fix OpenRouter 401 fallback bug'},{n:'Draft v1.5.0 changelog + PR notes'}]],
+  ['Yesterday',[{n:'#support triage',mt:'Webhook · slack'},{n:'Workflow: Q3 vendor review',mt:'Workflow · Review · 2 runs',ag:'done',kind:'wf'}]],
   ['Previous 7 days',[{n:'Workspace provider visibility'}]]
 ];
 const RECENT_ALL = [
-  ['Today',[{n:'Proposal draft v2',mt:'Q3 launch · Agent · proposal-writer'},{n:'Backfill dry-run report',mt:'Billing migration'},{n:'Fix OpenRouter 401 fallback bug'},{n:'Draft v1.5.0 changelog + PR notes'}]],
-  ['Yesterday',[{n:'Pricing comparison',mt:'Q3 launch · Swarm · 1 run'},{n:'#support triage',mt:'Support triage · Webhook · slack'},{n:'Workflow: Q3 vendor review',mt:'Workflow · Review · 2 runs'}]],
+  ['Today',[{n:'Rotate expired OpenRouter key',mt:'Workflow · Awaiting human',ag:'need',kind:'wf'},{n:'Proposal draft v2',mt:'Q3 launch · Agent · proposal-writer',ag:'done'},{n:'Backfill dry-run report',mt:'Billing migration · Agent · coder',ag:'done'},{n:'Fix OpenRouter 401 fallback bug'},{n:'Draft v1.5.0 changelog + PR notes'}]],
+  ['Yesterday',[{n:'Pricing comparison',mt:'Q3 launch · Swarm · 1 run',ag:'run',kind:'team'},{n:'#support triage',mt:'Support triage · Webhook · slack'},{n:'Workflow: Q3 vendor review',mt:'Workflow · Review · 2 runs',ag:'done',kind:'wf'}]],
   ['Previous 7 days',[{n:'Kickoff notes',mt:'Q3 launch'},{n:'Workspace provider visibility'}]]
 ];
 const AGENT_SESS = [
@@ -1456,6 +1773,155 @@ function modeSegHTML(mode){
 function modelChipHTML(){ return `<span class="chip" title="Model for this chat"><span class="dot"></span><span class="mono">gemma-4-31b-it</span><span class="mut">OpenRouter</span>${sv(ICONS.dropdown,2)}</span>`; }
 function runCtxHTML(){ return `<span class="runctx">${modelChipHTML()}${mcpChipHTML()}</span>`; }
 
+
+/* ---- Phase 153: one session list + rich tabbed detail ---- */
+let sessF='all', gTab=0, gFull=false;
+function setSessF(f){ sessF=f; render(); }
+/* One session list, used by both rail modes: same header, same filter chips, same rows, same date groups. Chat mode opens on All
+   (scoped to "No project" unless All conversations is picked); Agents mode opens filtered to Agent runs. */
+function sessListHTML(mode){
+  const f = sessF;
+  const groups = scope==='all' ? RECENT_ALL : RECENT_NONE;
+  const title = scope==='all' ? 'Recent · all sessions' : 'No project';
+  const ok = r => f==='all' || (f==='chats'?!r.ag : f==='agents'?(r.ag&&(!r.kind||r.kind==='agent')) : f==='teams'?r.kind==='team' : r.kind==='wf');
+  const chips = [['all','All'],['chats','Chats'],['agents','Agents'],['teams','Teams'],['wf','Workflows']].map(([k,t])=>`<button class="${f===k?'on':''}" onclick="setSessF('${k}')">${t}</button>`).join('');
+  const body = groups.map(([g,rows])=>{
+    const r2 = rows.filter(ok);
+    return r2.length ? `<div class="sgl" style="margin-top:6px;padding-bottom:3px">${g}</div>`+r2.map(r=>sfRowHTML({k:'s',d:0,...r})).join('') : '';
+  }).join('');
+  return `<div class="sbh" style="padding-top:12px"><span>${title}</span></div><div class="sfchips">${chips}</div>${body}<div class="sbnew-row" onclick="go('history')">History →</div>`;
+}
+function setGTab(i){ gTab=i; render(); }
+function toggleGFull(){ gFull=!gFull; render(); }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && (gSel>=0||gNew)) closeG(); });
+function needsHTML(){
+  return `<div class="needs" onclick="go('workflows')" title="Open the run that needs you"><span class="sd"></span><div><b>1 run needs you</b><div class="nt">Rotate expired OpenRouter key</div></div></div>`;
+}
+const RICH={agentlib:['Overview','Instructions','Tools','Runs'],workflows:['Steps','Events','Output'],workspaces:['Models','Integrations','People'],orchestration:['Members','Run profile','Runs'],users:['Profile','Sign-ins','Access']};
+const EXPAND_SVG='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></svg>';
+function runsTable(rows){
+  return `<div class="tablewrap"><table><thead><tr><th>Run</th><th>Status</th><th>Started</th><th>Cost</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r[0]}</td><td><span class="badge ${r[2]}" style="margin:0">${r[1]}</span></td><td>${r[3]}</td><td>${r[4]}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+/* ---- Phase 153: Knowledge detail uses the same wide tabbed panel ---- */
+Object.assign(RICH,{skills:['Overview','Instructions','Used by','History'],tools:['Overview','Parameters','Used by'],templates:['Preview','Variables','Used by'],documents:['Preview','Details','Used by'],memory:['Content','Details'],artifacts:['Preview','Versions','Details']});
+const KRICH=new Set(['skills','tools','templates','documents','memory','artifacts']);
+function knowFoot(key,x){
+  if(key==='memory') return `<button class="btn pri">Save</button><button class="btn">Delete</button>`;
+  if(key==='artifacts') return `<button class="btn pri">Open</button><button class="btn">Download</button><button class="btn">Share…</button>`;
+  if(key==='documents') return `<button class="btn pri">Use in chat</button>${gMember?'<span class="note">Managed by your admin</span>':'<button class="btn">Replace file</button><button class="btn">Re-index</button>'}`;
+  return `<button class="btn pri">Use in chat</button>${gMember||key==='tools'?'<span class="note">'+(key==='tools'?'Built in to Sovrant':'Managed by your admin')+'</span>':'<button class="btn">Edit</button><button class="btn">Copy as new</button>'}`;
+}
+function usedByTab(x){
+  const a=(x.by&&x.by.length)?x.by:['architect','code-reviewer'];
+  return `<div>${a.map(n=>`<div class="trow"><span class="tn mono">${n}</span><span class="td">Agent · uses this automatically</span><span class="badge b-mut" style="margin:0">Agent</span></div>`).join('')}</div><p class="lead mut">Agents pick this up when a conversation matches. Members never need to attach it by hand.</p>`;
+}
+function knowTab(key,x,tab){
+  const pre=t=>`<div class="pre">${t}</div>`;
+  if(tab==='Used by') return usedByTab(x);
+  if(key==='skills'){
+    if(tab==='Overview') return `<p class="lead">${x.d}</p><div><h5>Use it when</h5><div class="gmeta"><span class="gm">You ask for ${x.n.replace(/^\//,'')}</span><span class="gm">An agent needs the steps</span></div></div>`;
+    if(tab==='Instructions') return `<div><h5>SKILL.md</h5>${pre(x.pre||('# '+x.n+'\n\n1. Read the request and the files it names.\n2. Do the steps in order.\n3. Report what changed and what to check.'))}</div>`;
+    return `<div>${[['v3','Tightened step 2','2026-06-09'],['v2','Added the report step','2026-05-21'],['v1','First version','2026-04-30']].map(([v,d,t])=>`<div class="trow"><span class="tn mono">${v}</span><span class="td">${d}</span><span class="mut">${t}</span></div>`).join('')}</div>`;
+  }
+  if(key==='tools'){
+    if(tab==='Overview') return `<p class="lead">${x.d}</p><div><h5>Permission</h5><div class="gmeta"><span class="gm">Asks first</span><span class="gm">Read-only</span></div></div>`;
+    return `<div>${[['path','string','The file or folder to work on'],['pattern','string','What to look for (optional)'],['limit','number','Most results to return (optional)']].map(([n,t,d])=>`<div class="trow"><span class="tn mono">${n}</span><span class="mono mut">${t}</span><span class="td">${d}</span></div>`).join('')}</div>`;
+  }
+  if(key==='templates'){
+    if(tab==='Preview') return `<div><h5>Template</h5>${pre(x.pre||'// {{name}}.service.ts\nexport class {{Name}}Service {\n  constructor(private readonly repo: {{Name}}Repository) {}\n}')}</div>`;
+    return `<div>${[['name','Short name, e.g. billing'],['Name','Same name in PascalCase']].map(([n,d])=>`<div class="trow"><span class="tn mono">{{${n}}}</span><span class="td">${d}</span></div>`).join('')}</div>`;
+  }
+  if(key==='documents'){
+    if(tab==='Preview') return `<p class="lead">${x.d}</p>${pre('1. Overview\n   Pricing is reviewed quarterly by the revenue team...\n\n2. Tiers\n   Starter, Team and Business...')}`;
+    return `<dl class="kv" style="border-top:none;padding:0"><dt>File</dt><dd>${x.n}</dd><dt>Size</dt><dd>184 KB · 12 pages</dd><dt>Indexed</dt><dd>2026-06-09 · 46 passages</dd><dt>Added by</dt><dd>alex.morgan@example.com</dd></dl>`;
+  }
+  if(key==='memory'){
+    if(tab==='Content') return `<div><h5>What Sovrant remembers</h5><div class="gform"><textarea style="min-height:140px">${x.d}</textarea></div></div>`;
+    return `<dl class="kv" style="border-top:none;padding:0"><dt>Learned from</dt><dd>Conversation · Q3 launch</dd><dt>Visible to</dt><dd>Only you</dd><dt>Saved</dt><dd>2026-06-08</dd></dl>`;
+  }
+  /* artifacts */
+  if(tab==='Preview') return `<p class="lead">${x.d}</p>${pre(x.pre||'# Weekly summary\n\n3 sources compared, 2 differences flagged.')}`;
+  if(tab==='Versions') return `<div>${[['v3','Today 09:40','alex.morgan@example.com'],['v2','Yesterday','proposal-writer'],['v1','Jun 8','alex.morgan@example.com']].map(([v,t,w])=>`<div class="trow"><span class="tn mono">${v}</span><span class="td">${t}</span><span class="mut">${w}</span></div>`).join('')}</div>`;
+  return `<dl class="kv" style="border-top:none;padding:0"><dt>Type</dt><dd>Markdown</dd><dt>Size</dt><dd>4 KB</dd><dt>Project</dt><dd>Q3 launch</dd></dl>`;
+}
+
+function richTab(key,x,g,tab){
+  if(KRICH.has(key)) return knowTab(key,x,tab);
+  const chips=a=>`<div class="gmeta">${a.map(t=>`<span class="gm">${t}</span>`).join('')}</div>`;
+  if(key==='agentlib'){
+    if(tab==='Overview') return `<p class="lead">${x.d}</p><div><h5>Best for</h5>${chips(['Planning a change','Breaking down a ticket','Reviewing scope'])}</div><div><h5>Hands work to</h5>${chips(['coder','code-reviewer'])}</div>`;
+    if(tab==='Instructions') return `<div><h5>System instructions</h5><div class="pre">${x.pre||'You are a '+x.cat.toLowerCase()+' agent.\nFollow the team conventions and report what you did.'}</div></div><div><h5>Never</h5><div class="pre">Edit files outside the project folder.\nRun commands that change shared systems without asking.</div></div>`;
+    if(tab==='Tools') return `<div>${(x.tools||['Read']).map(t=>`<div class="trow"><span class="tn mono">${t}</span><span class="td">${({Read:'Open and read files',Grep:'Search file contents',Glob:'Find files by name',Bash:'Run shell commands',Edit:'Change existing files',Write:'Create new files',WebSearch:'Search the web',PowerShell:'Run PowerShell commands','All tools':'Every tool this workspace allows'})[t]||'Tool'}</span><span class="badge b-ok" style="margin:0">Allowed</span></div>`).join('')}</div>`;
+    return runsTable([['Plan billing migration','Done','b-ok','Today 09:12','$0.04'],['Scope the v1.5 changelog','Done','b-ok','Yesterday','$0.02'],['Review PR #214 scope','Failed','b-warn','Jun 10','$0.01']]);
+  }
+  if(key==='workflows'){
+    if(tab==='Steps') return workflowDetailHTML(S.workflows.items[x.idx]);
+    if(tab==='Events') return `<div>${[['09:12','Started by alex.morgan@example.com'],['09:13','Step 1 finished - 4 files read'],['09:18','Waiting for a human to approve step 2'],['09:40','Approved by alex.morgan@example.com']].map(([t,d])=>`<div class="trow"><span class="tn mono">${t}</span><span class="td">${d}</span></div>`).join('')}</div>`;
+    return `<div><h5>Result</h5><div class="pre">Summary written to Artifacts / weekly-summary.md\n3 sources compared, 2 differences flagged.</div></div>`;
+  }
+  if(key==='workspaces'){
+    if(tab==='Models') return workspaceModelsHTML(S.workspaces.items[x.idx]);
+    if(tab==='Integrations') return `<div>${[['github','26 tools','On'],['pixellab','12 tools','Off']].map(([n,t,o])=>`<div class="trow"><span class="tn mono">${n}</span><span class="td">${t}</span><div class="sw${o==='On'?' on':''}"></div></div>`).join('')}</div>`;
+    return wsAdminHTML();
+  }
+  if(key==='orchestration'){
+    if(tab==='Members') return x.idx===0 ? orchTeamDetailHTML(S.orchestration.items[0]) : `<p class="lead">${x.d}</p>${chips(x.members||[])}`;
+    if(tab==='Run profile') return `<div>${[['Model','Standard tier'],['Budget','$2.00 per run'],['Timeout','20 minutes'],['Ask before editing','On']].map(([a,b])=>`<div class="trow"><span class="tn">${a}</span><span class="td">${b}</span></div>`).join('')}</div>`;
+    return runsTable([['Team run #12','Done','b-ok','Today 10:02','$0.31'],['Team run #11','Done','b-ok','Yesterday','$0.27']]);
+  }
+  /* users */
+  const u=x.user;
+  if(tab==='Profile') return `<dl class="kv" style="border-top:none;padding:0"><dt>Email</dt><dd>${u.n}</dd><dt>Role</dt><dd>${u.b[0]}</dd><dt>Workspace</dt><dd>ws-personal-${u.n.replace(/[@.]/g,'-')}</dd><dt>Joined</dt><dd>2026-09-14</dd></dl>`;
+  if(tab==='Sign-ins') return usersDetailHTML(u);
+  return `<div>${[['Personal workspace','Owner'],['Engineering','Member'],['Marketing','Viewer']].map(([a,b])=>`<div class="trow"><span class="tn">${a}</span><span class="td">${b}</span></div>`).join('')}</div>`;
+}
+function richDrawer(key,x,g,foot){
+  const tabs=RICH[key];
+  const tb=`<div class="dtabs" role="tablist">${tabs.map((t,i)=>`<button class="dtab${gTab===i?' on':''}" role="tab" onclick="setGTab(${i})">${t}</button>`).join('')}</div>`;
+  const side=`<aside class="dside"><h5>At a glance</h5><dl class="kv" style="border-top:none;padding:0"><dt>Kind</dt><dd>${g.noun}</dd>${x.tag?`<dt>Status</dt><dd>${x.tag[0]}</dd>`:''}<dt>Source</dt><dd>${key==='memory'||key==='artifacts'?'Yours':(x.tag&&x.tag[0]==='Built-in'?'Built in to Sovrant':'Managed by your admin')}</dd><dt>Updated</dt><dd>2026-06-09</dd></dl>${x.by&&x.by.length?`<h5 style="margin-top:14px">Used by</h5><div class="gmeta">${x.by.map(t=>`<span class="gm">${t}</span>`).join('')}</div>`:''}${x.m&&x.m.length?`<h5 style="margin-top:14px">Includes</h5><div class="gmeta">${x.m.map(t=>`<span class="gm">${t}</span>`).join('')}</div>`:''}</aside>`;
+  return `<div class="gscrim" onclick="closeG()"></div><aside class="gdrawer rich${gFull?' full':''}" role="dialog" aria-label="${x.n}">
+    <div class="gdhead"><span class="gic ${x.tone||''}">${sv(ICONS[x.ic]||ICONS.knowledge,2)}</span><div><h3>${x.n}</h3><div class="gsub plain">${x.sub||''}</div></div>
+      <div class="gdx"><button class="gdclose" style="position:static" onclick="toggleGFull()" title="${gFull?'Back to side panel':'Full width'}" aria-label="Toggle full width">${EXPAND_SVG}</button><button class="gdclose" style="position:static" onclick="closeG()" aria-label="Close (Esc)">${sv(ICONS.close,2)}</button></div></div>
+    ${tb}<div class="gdbody two"><div class="dmain">${richTab(key,x,g,tabs[gTab])}</div>${side}</div>${foot||RICH_FILE[key]?`<div class="gdfoot">${foot||''}${RICH_FILE[key]?`<span class="note">Runs are filed in ${scope==='all'||scope==='none'?'No project':projById(scope).n}</span>`:''}</div>`:''}</aside>`;
+}
+const RICH_FILE={agentlib:1,orchestration:1,workflows:1};
+
+
+/* ---- Phase 154: one session list - four kinds, History page ---- */
+function kindOf(r){ return !r.ag ? 'chat' : (r.kind||'agent'); }
+function kindIco(r){ const k=kindOf(r); return sv(k==='chat'?ICONS.chat:k==='team'?ICONS.swarm:k==='wf'?ICONS.workflow:ICONS.agents,2); }
+const KIND_LABEL={chat:'Chat',agent:'Agent run',team:'Team run',wf:'Workflow run'};
+const HIST_ROWS=[
+  ['Rotate expired OpenRouter key','wf','Awaiting human','b-warn','No project','Alex Morgan','Today 09:40'],
+  ['Proposal draft v2','agent','Done','b-ok','Q3 launch › Proposals','Alex Morgan','Today 09:12'],
+  ['Pricing comparison','team','Running','b-brand','Q3 launch › Proposals','Alex Morgan','Today 08:55'],
+  ['Backfill dry-run report','agent','Done','b-ok','Billing migration','Sam Lee','Yesterday'],
+  ['Fix OpenRouter 401 fallback bug','chat','','','No project','Alex Morgan','Yesterday'],
+  ['Weekly status report','wf','Running','b-brand','Q3 launch','Alex Morgan','Yesterday'],
+  ['Workflow: Q3 vendor review','wf','Done','b-ok','No project','Priya Shah','Dec 10'],
+  ['Kickoff notes','chat','','','Q3 launch','Alex Morgan','Dec 8'],
+  ['Competitor pricing swarm','team','Done','b-ok','Q3 launch › Research','Alex Morgan','Dec 8'],
+  ['Review PR #214','agent','Done','b-ok','Billing migration','Sam Lee','Dec 6'],
+  ['Draft v1.5.0 changelog + PR notes','chat','','','No project','Alex Morgan','Dec 5'],
+  ['#support triage','chat','','','Support triage','Priya Shah','Dec 4']];
+let histKind='all';
+function setHistKind(k){ histKind=k; gPage=1; render(); }
+function historyHTML(s){
+  const total=1284, kinds=[['all','All',1284],['chat','Chats',902],['agent','Agent runs',214],['team','Team runs',61],['wf','Workflow runs',107]];
+  const pages=Math.ceil(total/gSize), from=(gPage-1)*gSize, cnt=Math.min(gSize,total-from);
+  const base=HIST_ROWS.filter(r=>histKind==='all'||r[1]===histKind);
+  const rows=Array.from({length:cnt},(_,i)=>base[(from+i)%Math.max(1,base.length)]).filter(Boolean).map(r=>`<tr><td><div class="who"><span class="uav" style="background:var(--inp);color:var(--t2)">${kindIco({ag:r[1]!=='chat',kind:r[1]})}</span><div>${r[0]}</div></div></td>
+    <td><span class="badge b-mut" style="margin:0">${KIND_LABEL[r[1]]}</span></td><td class="mut">${r[4]}</td>
+    <td>${r[2]?`<span class="badge ${r[3]}" style="margin:0">${r[2]}</span>`:'<span class="mut">—</span>'}</td><td class="mut">${r[5]}</td><td class="mut">${r[6]}</td>
+    <td style="text-align:right"><button class="rowmenu" aria-label="Actions">${sv(ICONS.more,2)}</button></td></tr>`).join('');
+  const chips=kinds.map(([k,t,n])=>`<button class="gchip${histKind===k?' on':''}" onclick="setHistKind('${k}')">${t}<span class="n">${n.toLocaleString()}</span></button>`).join('');
+  return `<div class="ph"><div><h2>History</h2><div class="sub">${total.toLocaleString()} sessions across every project</div></div><div class="acts"><button class="btn ghost">${sv(I.refresh,2)}Refresh</button></div></div>
+    <div class="gwrap"><div class="gtools"><div class="search">${sv(I.search,2)}<input placeholder="Search sessions…"></div><div class="gchips">${chips}</div></div>
+    <div class="gtools" style="padding-top:0"><span class="gsort">Status: Any</span><span class="gsort">Project: All</span><span class="gsort">Person: Anyone</span><span class="gsort">Date: Any time</span></div>
+    <div class="ggrid" style="display:block;padding:0"><div class="utbl"><table><thead><tr><th>Session</th><th>Kind</th><th>Folder</th><th>Status</th><th>Person</th><th>Started</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div>${pagerHTML(from,cnt,total,pages)}</div>`;
+}
+
 function sfRowHTML(r){
   const menu = chatState==='menu' && r.id==='proposals';
   const dragging = (chatState==='drag' && r.id==='kickoff') || (chatState==='dragno' && r.id==='proposals');
@@ -1463,10 +1929,10 @@ function sfRowHTML(r){
   const bulk = chatState==='bulk' && r.k==='s', picked = bulk && BULK_PICKED.includes(r.n);
   const lead = r.k==='f'
     ? `<span class="tw${r.open?' open':''}">${sv(I.chev,2.4)}</span><span class="fi">${sv(I.folder,2)}</span>`
-    : (bulk ? `<span class="tw"></span><span class="cb${picked?' on':''}">${picked?sv(ICONS.allow,3.4):''}</span>` : `<span class="tw"></span><span class="dt"></span>`);
+    : (bulk ? `<span class="tw"></span><span class="cb${picked?' on':''}">${picked?sv(ICONS.allow,3.4):''}</span>` : `<span class="tw"></span>${r.ag?`<span class="sd ${r.ag}"></span>`:'<span class="dt"></span>'}`);
   const tail = r.k==='f' ? `<span class="ct">${r.ct}</span>` : '';
   return `<div class="sfrow${r.on&&cur==='chat'?' on':''}${menu?' menu':''}${dragging?' dragging':''}${drop?' drop':''}${nodrop?' nodrop':''}" style="--d:${r.d}" onclick="${r.k==='s'?`pickIn('${r.pid||'none'}')`:`setScope('${r.pid||'none'}')`}">${lead}
-    <span class="tx"><span class="nm">${r.n}</span>${r.mt?`<span class="mt">${r.mt}</span>`:''}</span>${tail}
+    <span class="tx"><span class="nm">${r.ag?`<span class="ai">${kindIco(r)}</span>`:''}${r.n}</span>${r.mt?`<span class="mt">${r.mt}</span>`:''}</span>${tail}
     <button class="more" title="More">${sv(I.dots,2.4)}</button></div>`;
 }
 function sbProjRowHTML(p){
@@ -1489,22 +1955,17 @@ function sbChatHTML(){
     h += `<div class="sfrow prow${scope==='all'?' cur':''}" style="--d:0" onclick="setScope('all')" title="Show every conversation in Recent"><span class="tw"></span><span class="fi">${sv(ICONS.chat,2)}</span><span class="tx"><span class="nm" style="font-weight:500">All conversations</span></span></div>`;
     h += PROJECTS.filter(p=>p.pin).map(emit).join('');
     const others = PROJECTS.filter(p=>!p.pin);
-    if(others.length) h += `<div class="sgl" style="margin-top:8px;padding-bottom:3px">Other projects</div>` + others.map(emit).join('');
+    h += others.map(emit).join('');   /* one flat project list (pinned first); no "Other projects" heading */
     h += `<div class="sbnew-row" onclick="setChatState('create')">${sv(I.plus,2.4)}New project</div>`;
   }
-  const groups = scope==='all' ? RECENT_ALL : RECENT_NONE;
-  h += `<div class="sbh" style="padding-top:12px"><span>${scope==='all'?'Recent · all conversations':'No project'}</span></div>`;
-  h += groups.map(([g,rows])=>`<div class="sgl" style="margin-top:6px;padding-bottom:3px">${g}</div>`+rows.map(r=>sfRowHTML({k:'s',d:0,...r})).join('')).join('');
+  h += sessListHTML('chat');
   if(chatState==='bulk') h += `<div class="bulkbar"><span>${BULK_PICKED.length} selected</span><span class="sp"></span><button class="btn">Move…</button><button class="btn danger">Delete</button><button class="btn ghost" onclick="setChatState('thread')">Done</button></div>`;
   return h;
 }
 function sbAgentsHTML(){
+  /* Phase 154: the Chat | Agents switch only changes this library nav; the session list below it is the exact same component as in Chat mode. */
   const lib = [['agentlib','Agents','25'],['orchestration','Orchestration','1'],['workflows','Workflows','3']];
-  let h = `<div class="sbh"><span>Library</span></div>` + lib.map(([k,t,c])=>`<button class="sub sm${k===cur?' on':''}" onclick="go('${k}')">${t}<span class="cnt">${c}</span></button>`).join('');
-  h += `<div class="sbh" style="padding-top:14px"><span>Agent sessions</span></div>`;
-  h += AGENT_SESS.map(([g,cls,rows])=>`<div class="sgl" style="margin-top:6px;padding-bottom:3px">${g} · ${rows.length}</div>`+rows.map(r=>`<div class="sfrow" style="--d:0"><span class="sd ${cls}"></span><span class="tx"><span class="nm">${r.n}</span><span class="mt">${r.mt}</span></span></div>`).join('')).join('');
-  h += `<div class="sbnew-row" onclick="go('workflows')">History →</div>`;
-  return h;
+  return `<div class="sbh"><span>Library</span></div>` + lib.map(([k,t,c])=>`<button class="sub sm${k===cur?' on':''}" onclick="go('${k}')">${t}<span class="cnt">${c}</span></button>`).join('') + sbChatHTML();
 }
 function sbProjMenuHTML(){
   return `<div class="sfmenu">
@@ -1641,7 +2102,7 @@ function chatHeadHTML(){
 }
 
 /* ── Project page: Browse shell + a tab strip. Counts, last activity, pin / archive filters. ── */
-const PROJ_TABS = [['conversations','Conversations'],['artifacts','Artifacts'],['documents','Documents'],['memory','Memory'],['settings','Settings']];
+const PROJ_TABS = [['conversations','Sessions'],['artifacts','Artifacts'],['documents','Documents'],['memory','Memory'],['settings','Settings']];
 const PROJ_DATA = {
   conversations:[
     {n:'Proposal draft v2',b:['You','in Proposals','2h ago'],tag:['Shared','b-ok'],own:1,folder:'Proposals',agent:'Agent · proposal-writer'},
@@ -1710,14 +2171,14 @@ function projectHTML(s){
   const tabs = `<div class="htabs">${PROJ_TABS.map(([k,t])=>`<button class="htab${projTab===k?' on':''}" onclick="setProjTab('${k}')">${t}${counts[k]!=null?`<span class="tcount">${counts[k]}</span>`:''}</button>`).join('')}</div>`;
   const menu = projOverlay==='menu' ? `<div class="sfmenu pm"><button>${sv(I.plus,2.2)}New conversation</button><button>Pin project</button><button>${sv(I.pencil,2)}Rename</button><div class="sep"></div><button>Archive</button><button class="danger" onclick="setProjOverlay('delete')">${sv(I.trash,2)}Delete project…</button><div class="hint">Shows exactly what will be removed before anything is deleted.</div></div>` : '';
   const head = `<div class="ph"><div><h2>${p.n}<span class="badge ${priv?'b-mut':'b-ok'}">${sv(priv?ICONS.private:ICONS.team,2.6)}${priv?'Private':'Team'}</span></h2>
-      <div class="sub">Lead ${p.lead} · ${counts.conversations} conversations (7 yours) · last activity ${p.last}</div></div>
+      <div class="sub">Lead ${p.lead} · ${counts.conversations} sessions (7 yours) · last activity ${p.last}</div></div>
     <div class="acts"><button class="btn pri" onclick="go('chat')">${sv(I.plus,2.4)}New conversation</button><button class="btn ghost" title="Project menu" aria-label="Project menu" onclick="setProjOverlay('menu')">${sv(I.dots,2.4)}</button>${menu}</div></div>`;
   if(projTab==='settings') return head + tabs + projSettingsHTML();
   const items = PROJ_DATA[projTab];
-  const list = items.map((it,i)=>`<div class="item${i===0?' on':''}"><div class="r1"><span class="nm${it.mono?' mono':''}">${it.n}</span>${it.tag?`<span class="badge ${it.tag[1]}">${it.tag[0]}</span>`:''}</div>
+  const list = items.map((it,i)=>`<div class="item${i===0?' on':''}"><div class="r1"><span class="nm${it.mono?' mono':''}">${it.agent&&projTab==='conversations'?`<span class="ai" style="display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;color:var(--brand)">${sv(ICONS.agents,2)}</span>`:''}${it.n}</span>${it.tag?`<span class="badge ${it.tag[1]}">${it.tag[0]}</span>`:''}</div>
      <div class="meta">${it.b.map(b=>`<span>${b}</span>`).join('')}</div></div>`).join('');
-  const chips = projTab==='conversations' ? `<div class="fchips">${[['All',1],['Mine',0],['Pinned',0],['Archived',0]].map(([t,on])=>`<button class="fchip${on?' on':''}">${t}</button>`).join('')}</div>` : '';
-  return head + tabs + `<div class="toolbar" style="padding-top:12px"><div class="search">${sv(I.search,2)}<input placeholder="Search ${projTab}…"></div>${chips}</div>
+  const chips = projTab==='conversations' ? `<div class="fchips">${[['All',1],['Chats',0],['Agents',0],['Teams',0],['Workflows',0],['Archived',0]].map(([t,on])=>`<button class="fchip${on?' on':''}">${t}</button>`).join('')}</div>` : '';
+  return head + tabs + `<div class="toolbar" style="padding-top:12px"><div class="search">${sv(I.search,2)}<input placeholder="Search ${projTab==='conversations'?'sessions':projTab}…"></div>${chips}</div>
     <div class="split"><div class="mlist">${list}</div><div class="detail">${projDetailHTML(projTab,items[0])}</div></div>`;
 }
 
@@ -1960,7 +2421,16 @@ function mcpChipHTML(){
     <div class="sep"></div><div class="ft">Manage integrations →</div></div></span>`;
 }
 
+/* Re-rendering rebuilds the page; keep every scroll position (window, content pane, rail list, tables) so a filter or tab click does not jump back to the top. */
 function render(){
+  const keep=[...document.querySelectorAll('*')].filter(e=>e.scrollTop>0).map(e=>[e,e.scrollTop]);
+  const wy=window.scrollY;
+  renderInner();
+  window.scrollTo(0,wy);
+  const els=[...document.querySelectorAll('*')];
+  keep.forEach(([e,t])=>{ const n=e.isConnected?e:els.find(x=>x.className&&x.className===e.className&&x.tagName===e.tagName); if(n) n.scrollTop=t; });
+}
+function renderInner(){
   const s=S[cur];
   document.getElementById('url').textContent='localhost:5100'+s.url;
   document.getElementById('sheet').innerHTML=`<span class="patt">${s.p}</span><b>${s.t}</b> — ${s.note}`;
@@ -1969,7 +2439,7 @@ function render(){
     ct.style.display='flex';
     const cb=(k,t)=>`<button class="cbtn${chatState===k?' on':''}" onclick="setChatState('${k}')">${t}</button>`, sep='<span class="tsep"></span>';
     ct.innerHTML=[['thread','Thread'],['stream','Streaming'],['welcome','Welcome']].map(([k,t])=>cb(k,t)).join('')+sep
-      +[['switcher','Workspace picker'],['projmenu','Project menu'],['menu','Folder menu'],['bulk','Bulk select'],['drag','Dragging'],['dragno','Refused drop'],['empty','First project']].map(([k,t])=>cb(k,t)).join('')+sep
+      +[['sessions','Session list'],['switcher','Workspace picker'],['projmenu','Project menu'],['menu','Folder menu'],['bulk','Bulk select'],['drag','Dragging'],['dragno','Refused drop'],['empty','First project']].map(([k,t])=>cb(k,t)).join('')+sep
       +[['create','New project'],['move','Move dialog'],['movewarn','Move: widens access'],['palette','Palette'],['keys','Shortcuts']].map(([k,t])=>cb(k,t)).join('')+sep
       +`<button class="cbtn${multiWs?'':' on'}" onclick="toggleMultiWs()">Single workspace</button><button class="cbtn${convPriv?' on':''}" onclick="toggleConvPriv()">Private conversation</button><button class="cbtn${plusMenu?' on':''}" onclick="togglePlusMenu()">Add menu</button>`;
   } else if(cur==='projects'){
@@ -2011,7 +2481,15 @@ function render(){
       +`<span class="tsep"></span>`
       +[['overview','Overview'],['activity','Activity']].map(([k,t])=>`<button class="cbtn${homeTab===k?' on':''}" onclick="setHomeTab('${k}')">${t}</button>`).join('')
       +`<button class="cbtn${homeGlance?' on':''}" onclick="toggleGlance()">At a glance</button>`;
-  } else { ct.style.display='none'; }
+  } else if(cur==='governance'||cur==='trust'){
+    ct.style.display='flex';
+    ct.innerHTML=`<button class="cbtn${gDirty?' on':''}" onclick="gDirty=!gDirty;render()">Unsaved changes</button>`;
+  } else if(S[cur].g==='knowledge'){
+    ct.style.display='flex';
+    ct.innerHTML=`<button class="cbtn${gSel>=0?' on':''}" onclick="gSel>=0?closeG():openG(0)">Drawer</button><button class="cbtn${gMember?' on':''}" onclick="toggleGMember()">Member view</button>`;
+  } else { ct.style.display='none'; ct.innerHTML=''; }
+  if(GALMAP[S[cur].t] && S[cur].g!=='knowledge'){ ct.style.display='flex'; ct.innerHTML+=`<span class="tsep"></span><button class="cbtn${gSel>=0?' on':''}" onclick="gSel>=0?closeG():openG(0)">Drawer</button><button class="cbtn${gNew?' on':''}" onclick="gNew?closeG():openGNew()">New form</button><button class=\"cbtn${gFull?' on':''}\" onclick=\"toggleGFull()\">Full width</button>`+(S[cur].g==='agents'?`<button class="cbtn${gMember?' on':''}" onclick="toggleGMember()">Member view</button>`:''); }
+  if(cur==='users'){ ct.style.display='flex'; ct.innerHTML=`<button class="cbtn${gSel>=0?' on':''}" onclick="gSel>=0?closeG():openG(0)">Drawer</button><button class="cbtn${gNew?' on':''}" onclick="gNew?closeG():openGNew()">Invite form</button><button class=\"cbtn${gFull?' on':''}\" onclick=\"toggleGFull()\">Full width</button>`; }
   let inner='';
   if(s.p==='Entry') inner=entryHTML();
   else if(cur==='users'&&usersTab==='reg') inner=settingsHTML({...s,acts:[],sub:'Registration & sign-in',secs:USERS_REG_SECS,
@@ -2105,6 +2583,10 @@ function buildIconRef(){
   if(h.has('all')) scope='all';
   if(h.has('none')) scope='none';
   if(h.has('wsadmin')) { cur='workspaces'; wsTab='admin'; }
+  for(const k of ['artifacts','templates','documents','memory','skills','tools']) if(h.has(k)) cur=k;
+  for(const k of ['history','agentlib','orchestration','workflows','users','workspaces','providers','governance','trust','diagnostics','platformint','systemint','command']) if(h.has(k)) cur=k;
+  if(h.has('drawer')) gSel=0;
+  if(h.has('member')) gMember=true;
 })();
 buildIndex(); render(); buildIconRef();
 </script>
