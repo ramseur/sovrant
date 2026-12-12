@@ -4,18 +4,16 @@
 @using Sovrant.Runtime.Mcp
 @using Sovrant.Storage.Postgres
 @using Sovrant.Web.Services
+@using Sovrant.Web.Components.Shared
 
 @inject IHttpClientFactory Http
 @inject BootstrapConfig Bootstrap
 @inject WebSessionService Session
 @inject NavigationManager Nav
 
-<div class="settings-page">
-    <div class="diag-header">
-        <h1>System Integrations</h1>
-        <span class="page-subtitle">Platform-level integrations that control how Sovrant stores and manages data.</span>
-    </div>
+<PageHeader Title="System Integrations" Subtitle="Platform-level integrations that control how Sovrant stores and manages data." />
 
+<div class="spage-flow">
     <!-- Active backend pill -->
     <div class="sys-int-backend-pill">
         <div>

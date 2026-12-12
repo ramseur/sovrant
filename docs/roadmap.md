@@ -4641,7 +4641,7 @@ Yes, but only as a community project, not from Thesys. **DeepForgeTech/openui-do
 
 ## Phase 153 — Screen-by-screen UI modernization
 
-**Status:** Approved (2026-12-12). Mocked in `docs/design/web.html` and `desktop.html` (see "Phase 153" in `docs/design/README.md`); design approved 2026-12-12; build in progress.
+**Status:** Approved (2026-12-12). Mocked in `docs/design/web.html` and `desktop.html` (see "Phase 153" in `docs/design/README.md`); design approved 2026-12-12; Web built 2026-12-12 except as noted under "Web status"; Desktop not started.
 
 ### Why
 The user pages (Knowledge especially) use a list-and-detail split that suits developers more than everyday users, and most Admin pages centre narrow controls in a wide window. Agents looked plain next to what people expect from a modern app.
@@ -4653,13 +4653,18 @@ The user pages (Knowledge especially) use a list-and-detail split that suits dev
 4. **Admin** — Providers as status cards, Users as a table, Workspaces as cards, Governance and Trust Boundary and Diagnostics as multi-column grids, Platform and System Integrations as cards.
 5. **Both frontends** — built on Web first, then Desktop, from the same mock.
 
+### Web status (2026-12-12)
+- **Built on Web:** shared `PageHeader`, `Gallery`, `Pager`, `SideDrawer` (plus the wide expandable tabbed mode), `TabStrip`, `SettingsPage` (grid and sticky save bar), table styles with a row menu. Skills, Tools, Code Templates, Tool Templates, Document Templates, Documents, Artifacts, Memory (server-side paging), Agents, Orchestration, Workflows, Providers, Users, Governance, Trust Boundary and Diagnostics.
+- **Header-only so far (body unchanged):** Workspaces and System Integrations. **Not started:** Platform Integrations (`Integrations.razor`, 1,271 lines), Workspaces as cards, Documents server-side paging, member-view/light-theme/narrow-window checks, Web component tests.
+- Users search and paging are client-side (the user list is small); Memory pages in SQL.
+
 ### Cautions
 - Keep member and admin permissions exactly as today; the mock changes layout, not who can do what.
 - Large lists (Memory, Documents, Tools) need real server-side paging, not just a paged mock.
 - A cross-app "needs attention" surface is out of scope; it stays on Command Center until designed.
 
 ### Acceptance criteria
-- [ ] Each screen in the mock is built on Web and Desktop with the same structure
+- [ ] Each screen in the mock is built on Web and Desktop with the same structure (Web: most done, see "Web status"; Desktop: not started)
 - [ ] Paging works for lists over one page; filters and search keep working
 - [ ] No screen needs horizontal scrolling at a 1280px window; no control stretches across a wide window
 - [ ] Tests, docs and CHANGELOG updated

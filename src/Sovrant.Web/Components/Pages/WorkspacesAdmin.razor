@@ -5,6 +5,7 @@
 @using Sovrant.Runtime.Users
 @using Sovrant.Runtime.Workspaces
 @using Sovrant.Web.Services
+@using Sovrant.Web.Components.Shared
 
 @inject IUserService UserService
 @inject IWorkspaceService WorkspaceService
@@ -15,17 +16,11 @@
 @inject NavigationManager Nav
 @inject ActiveContextService ActiveContext
 
-<div class="settings-page">
-    <div class="diag-header">
-        <h1>Workspaces</h1>
-        <span class="item-count">@TeamWorkspaces.Count() team · @PersonalWorkspaces.Count() personal</span>
-    </div>
+<PageHeader Title="Workspaces" Subtitle="@($"{TeamWorkspaces.Count()} team · {PersonalWorkspaces.Count()} personal")" />
 
+<div class="spage-flow">
     @* Phase 149 — one Workspaces page, two tabs: models and integrations, and members and admin. *@
-    <div class="pj-tabs" role="tablist">
-        <button role="tab" class="pj-tab @(_tab != "members" ? "on" : "")" aria-selected="@(_tab != "members" ? "true" : "false")" @onclick='() => _tab = "models"'>Models &amp; integrations</button>
-        <button role="tab" class="pj-tab @(_tab == "members" ? "on" : "")" aria-selected="@(_tab == "members" ? "true" : "false")" @onclick='() => _tab = "members"'>Members &amp; admin</button>
-    </div>
+    <TabStrip Tabs="WsTabs" Active="@(_tab == "members" ? "members" : "models")" ActiveChanged="@(k => { _tab = k; return Task.CompletedTask; })" />
 
     @if (_tab == "members")
     {
@@ -332,6 +327,7 @@
     [SupplyParameterFromQuery(Name = "tab")] public string? TabParam { get; set; }
 
     private string _tab = "models";
+    private static readonly IReadOnlyList<TabStrip.TabItem> WsTabs = [new("models", "Models & integrations"), new("members", "Members & admin")];
 
     protected override void OnParametersSet()
     {
