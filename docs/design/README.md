@@ -526,3 +526,4 @@ Roadmap Phase 149. Mocked here first per this folder's usual process, identicall
 - **History →** under the list opens a full **History** page (hash `#history`): search, kind chips with counts, status / project / person / date filters, a table with a row menu, and paging for 1,000+ sessions.
 - **Filing:** library pages (Agents, Orchestration, Workflows) show "Runs are filed in <current project>" or "No project" in the drawer footer.
 - Mock state **Session list** (Chat toggle bar) collapses the project tree so the list is on screen.
+- **Folders start collapsed.** Projects are collapsed when the app opens (you expand what you need) so the rail has room for Recent and history; the project that holds the open conversation is highlighted, not forced open.

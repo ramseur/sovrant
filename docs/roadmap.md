@@ -4675,8 +4675,9 @@ Chats live in Recent and project folders, agent runs in a separate "Agent sessio
 1. **One list** — chats, agent runs, team runs and workflow runs, each with its own icon; runs show a status dot. Each session sits in exactly one project folder or "No project". The list is identical in Chat and Agents modes.
 2. **Three sizes, one component** — the rail (project, folder and session tree plus Recent), the project page Sessions tab, and a full **History** page with search and filters (kind, status, project, person, date) and paging. Rail and Workflows "History →" links open it.
 3. **Filing runs** — a run started from Agents, Orchestration or Workflows goes to the current project and folder, or "No project".
-4. **Same menus everywhere** — move, rename, pin, archive, delete and drag-and-drop.
-5. **Both frontends** — a shared session item model in the UI layer; Web first, then Desktop.
+4. **Folders start collapsed** — projects are collapsed on launch so the session history below them is visible and spacing stays tidy.
+5. **Same menus everywhere** — move, rename, pin, archive, delete and drag-and-drop.
+6. **Both frontends** — a shared session item model in the UI layer; Web first, then Desktop.
 
 ### Cautions
 - **Data model:** runs need a project and folder. Additive, backwards-compatible migration only (never edit existing V0XX files; note in CHANGELOG; Postgres parity under Phase 134). Existing runs stay in "No project".

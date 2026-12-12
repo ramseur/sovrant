@@ -1075,7 +1075,7 @@ const S = {
 let cur='dashboard', railOpen=true, chatState='thread', orchView='team';
 /* Phase 149 — sidebar mode (chat | agents), conversation scope (all | none | a project id), the switcher popover,
    which projects are expanded, the project page tab / role / overlay, the Workspaces tab, and the open conversation's Private flag. */
-let sbMode='chat', scope='q3', swOpen=false, multiWs=true, wsCur='Engineering', projOpen=new Set(['q3']);
+let sbMode='chat', scope='q3', swOpen=false, multiWs=true, wsCur='Engineering', projOpen=new Set();
 let projTab='conversations', projRole='lead', projOverlay=null, wsTab='models', convPriv=false;
 function setMode(m){ sbMode=m; if(m==='agents') go('agentlib'); else go('chat'); }
 function toggleSw(){ if(chatState==='switcher'){ chatState='thread'; swOpen=false; } else swOpen=!swOpen; render(); }
@@ -1120,7 +1120,7 @@ let sessMode=false;
 function setChatState(v){
   /* 'sessions' collapses the project tree and shows every session so the single list (chats + agent runs) is on screen. */
   if(v==='sessions'){ sessMode=true; projOpen=new Set(); scope='all'; sbMode='chat'; }
-  else if(sessMode){ sessMode=false; projOpen=new Set(['q3']); scope='q3'; }
+  else if(sessMode){ sessMode=false; projOpen=new Set(); scope='q3'; }
   chatState=v; render();
   if(v==='sessions'){ const h=[...document.querySelectorAll('.sbh')].find(e=>e.textContent.startsWith('Recent')); if(h){ const sc=h.closest('.sublist')||h.parentElement; sc.scrollTop=h.offsetTop-40; } }
 }
