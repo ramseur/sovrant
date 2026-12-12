@@ -1,0 +1,4 @@
+# Migration SQL is embedded in the assembly and checksummed, so keep it LF on every platform.
+# (The checksum check also tolerates line endings, so existing databases are unaffected.)
+src/Sovrant.Runtime/Storage/Migrations/*.sql text eol=lf
+db/**/*.sql text eol=lf

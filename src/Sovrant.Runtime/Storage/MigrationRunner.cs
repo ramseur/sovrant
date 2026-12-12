@@ -153,8 +153,10 @@ internal sealed partial class MigrationRunner(ILogger logger)
                 continue; // not applied yet — no drift possible
             if (storedChecksum is null)
                 continue; // legacy row with no checksum recorded
+            // Line endings are not drift: Git on Windows checks the same file out as CRLF while Linux builds embed LF,
+            // so the same migration hashes differently depending on where it was built. Accept any line-ending form.
             var expected = ComputeChecksum(m.Sql);
-            if (!string.Equals(expected, storedChecksum, StringComparison.Ordinal))
+            if (!MatchesAnyLineEnding(m.Sql, storedChecksum))
                 throw new MigrationDriftException(m.Version, m.Description, storedChecksum, expected);
         }
     }
@@ -197,11 +199,29 @@ internal sealed partial class MigrationRunner(ILogger logger)
         return result;
     }
 
-    private static string ComputeChecksum(string sql)
+    /// <summary>
+    /// The checksum recorded for a migration: SHA-256 of its SQL with line endings normalised to LF, so it is the same
+    /// on every platform. Rows written before this normalisation hold a hash of the raw text and still verify, see
+    /// <see cref="MatchesAnyLineEnding"/>.
+    /// </summary>
+    private static string ComputeChecksum(string sql) => Hash(NormalizeToLf(sql));
+
+    /// <summary>
+    /// <c>true</c> if <paramref name="stored"/> is the checksum of <paramref name="sql"/> as embedded, as LF, or as CRLF.
+    /// Only line endings are tolerated; any other edit still changes every one of these hashes.
+    /// </summary>
+    private static bool MatchesAnyLineEnding(string sql, string stored)
     {
-        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(sql));
-        return Convert.ToHexStringLower(hash);
+        var lf = NormalizeToLf(sql);
+        return string.Equals(Hash(lf), stored, StringComparison.Ordinal)
+            || string.Equals(Hash(lf.Replace("\n", "\r\n", StringComparison.Ordinal)), stored, StringComparison.Ordinal)
+            || string.Equals(Hash(sql), stored, StringComparison.Ordinal);
     }
+
+    private static string NormalizeToLf(string sql) => sql.Replace("\r\n", "\n", StringComparison.Ordinal);
+
+    private static string Hash(string text) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 
     private sealed record Migration(int Version, string Description, string Sql);
 }

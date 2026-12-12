@@ -33,6 +33,7 @@ Versions correspond to tags on the `main` branch.
 
 ### Fixed
 
+- **Migration checksums no longer depend on line endings.** The same migration hashed differently when built from a Windows (CRLF) checkout than from a Linux (LF) one, so a database migrated by one build could fail the drift check under the other. The check now accepts any line-ending form (any other edit is still drift), new checksums are recorded over LF text, and a `.gitattributes` keeps migration SQL LF on every platform. Existing databases need no action.
 - **Removing a project member failed for every email-style user id.** The route rejected any id containing `@`, and user ids have been email addresses since V043. It now accepts email-style ids (`InputValidation.IsValidUserId`).
 
 ### Changed
