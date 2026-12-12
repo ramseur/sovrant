@@ -161,8 +161,9 @@
                       readonly="@_isSending"></textarea>
             <div class="composer-bar">
                 @* Phase 149 — the model and integrations belong to this chat, so they sit in its composer. *@
+                <ChatAddMenu OnOpenIntegrations="() => _chips?.OpenIntegrationsAsync() ?? Task.CompletedTask" />
+                <ChatContextChips @ref="_chips" Placement="up" />
                 <span class="composer-bar-spacer"></span>
-                <ChatContextChips Placement="up" />
                 @if (_isSending)
                 {
                     <button class="composer-send stop" title="Stop generating (Esc)" aria-label="Stop generating" @onclick="StopAsync">
@@ -181,6 +182,8 @@
 </div>
 
 @code {
+    private ChatContextChips? _chips;
+
     /// <summary>The user signed in on this browser tab (Phase 145).</summary>
     private string Me => Session.UserId ?? string.Empty;
 

@@ -1,0 +1,62 @@
+@using Sovrant.Api.Ui
+@using Sovrant.Web.Services
+@inject NavigationManager Nav
+@inject WebSessionService Session
+
+@*
+    Phase 149 follow-up — the composer's "+": adds things to this chat (docs/design/web.html, Chat → Add menu).
+    Only "Tools & integrations" is wired today (it opens the integrations list beside it); attaching files and picking an
+    agent, skill or knowledge item need runtime support and show as "Soon". "Manage in Knowledge" is admins only —
+    managed knowledge is admin-curated; members will manage their own through folders later.
+*@
+<div class="add-menu-wrap" @onkeydown="OnKey">
+    <button class="composer-plus @(_open ? "open" : "")" type="button" title="Add to this chat" aria-label="Add to this chat"
+            aria-haspopup="menu" aria-expanded="@(_open ? "true" : "false")" @onclick="Toggle">
+        <SovrantIcon Name="@IconNames.Add" Size="17" StrokeWidth="2.2" />
+    </button>
+    @if (_open)
+    {
+        <div class="add-menu-scrim" @onclick="Close"></div>
+        <div class="add-menu" role="menu" aria-label="Add to this chat">
+            <div class="add-menu-head">Add to this chat</div>
+            <button class="add-menu-row" role="menuitem" disabled aria-disabled="true"><SovrantIcon Name="@IconNames.Attach" Size="15" /><span class="add-menu-label">Attach files</span><span class="add-menu-hint">Soon</span></button>
+            <button class="add-menu-row" role="menuitem" disabled aria-disabled="true"><SovrantIcon Name="@IconNames.Agents" Size="15" /><span class="add-menu-label">Agent</span><span class="add-menu-hint">Soon</span></button>
+            <button class="add-menu-row" role="menuitem" disabled aria-disabled="true"><SovrantIcon Name="@IconNames.Knowledge" Size="15" /><span class="add-menu-label">Skill</span><span class="add-menu-hint">Soon</span></button>
+            <button class="add-menu-row" role="menuitem" disabled aria-disabled="true"><SovrantIcon Name="@IconNames.Knowledge" Size="15" /><span class="add-menu-label">Knowledge</span><span class="add-menu-hint">Soon</span></button>
+            <button class="add-menu-row" role="menuitem" @onclick="OpenIntegrations"><SovrantIcon Name="@IconNames.Integrations" Size="15" /><span class="add-menu-label">Tools &amp; integrations</span><SovrantIcon Name="@IconNames.Expand" Size="13" /></button>
+            @if (Session.IsAdmin)
+            {
+                <div class="add-menu-sep"></div>
+                <button class="add-menu-foot" role="menuitem" @onclick="ManageKnowledge">Manage in Knowledge →</button>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    /// <summary>"Tools &amp; integrations" — the composer opens the integrations list.</summary>
+    [Parameter] public EventCallback OnOpenIntegrations { get; set; }
+
+    private bool _open;
+
+    private void Toggle() => _open = !_open;
+    private void Close() => _open = false;
+
+    private void OnKey(KeyboardEventArgs e)
+    {
+        if (e.Key == "Escape")
+            _open = false;
+    }
+
+    private async Task OpenIntegrations()
+    {
+        _open = false;
+        await OnOpenIntegrations.InvokeAsync();
+    }
+
+    private void ManageKnowledge()
+    {
+        _open = false;
+        Nav.NavigateTo("/artifacts");
+    }
+}

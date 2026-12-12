@@ -21,6 +21,9 @@ public partial class ChatView : UserControl
         InputBox.AddHandler(KeyDownEvent, OnInputKeyDown, Avalonia.Interactivity.RoutingStrategies.Tunnel);
     }
 
+    /// <summary>A row of the composer's "+" menu was chosen: close the menu (the row's own command still runs).</summary>
+    private void OnAddMenuItemClick(object? sender, RoutedEventArgs e) => ComposerPlus.Flyout?.Hide();
+
     private void OnAttachedToVisualTree(object? sender, VisualTreeAttachmentEventArgs e)
     {
         // No-op: MCP selection is managed globally by ActiveContextViewModel.

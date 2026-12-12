@@ -37,15 +37,30 @@
             <Setter Property="BorderThickness" Value="0" />
         </Style>
         <Style Selector="Button.composer-send">
-            <Setter Property="Width" Value="32" />
-            <Setter Property="Height" Value="32" />
+            <Setter Property="Width" Value="34" />
+            <Setter Property="Height" Value="34" />
             <Setter Property="Padding" Value="0" />
-            <Setter Property="CornerRadius" Value="9" />
+            <Setter Property="CornerRadius" Value="17" />
             <Setter Property="Background" Value="{DynamicResource BrandPrimary}" />
             <Setter Property="Foreground" Value="White" />
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="VerticalContentAlignment" Value="Center" />
             <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.composer-plus">
+            <Setter Property="Width" Value="30" />
+            <Setter Property="Height" Value="30" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="8" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Cursor" Value="Hand" />
+        </Style>
+        <Style Selector="Button.composer-plus:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource SurfaceHover}" />
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
         </Style>
         <Style Selector="Button.composer-send:pointerover /template/ ContentPresenter#PART_ContentPresenter">
             <Setter Property="Background" Value="{DynamicResource BrandPrimary}" />
@@ -119,19 +134,17 @@
 
         <!-- Bottom: Input bar -->
         <Border DockPanel.Dock="Bottom"
-                Padding="22,12,22,14"
-                BorderThickness="0,1,0,0"
-                BorderBrush="{DynamicResource SurfaceBorder}">
+                Padding="22,8,22,16">
             <!-- Phase 137 — one composer box, centred at 760px; the brand Send button becomes
                  Stop in place while a reply streams (Esc also stops: ChatView.axaml.cs). -->
             <!-- BorderBrush comes from the Border.composer style (not set here) so :focus-within can override it. -->
-            <Border Classes="composer" MaxWidth="760" HorizontalAlignment="Stretch"
-                    CornerRadius="12" BorderThickness="1" Padding="12,8,8,8"
+            <Border Classes="composer" MaxWidth="840" HorizontalAlignment="Stretch"
+                    CornerRadius="22" BorderThickness="1" Padding="18,14,14,10"
                     Background="{DynamicResource InputBackground}">
                 <DockPanel>
                     <!-- Phase 149: model and integrations live here, at chat level (not in the top bar) -->
-                    <Border DockPanel.Dock="Top" Margin="0,0,0,6"><views:ContextChipsView HorizontalAlignment="Left" /></Border>
-                    <Panel DockPanel.Dock="Bottom" HorizontalAlignment="Right">
+                    <DockPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
+                    <Panel DockPanel.Dock="Right" HorizontalAlignment="Right">
                         <Button Classes="composer-send"
                                 Command="{Binding SendCommand}"
                                 IsVisible="{Binding !IsSending}"
@@ -147,6 +160,51 @@
                             <ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Stop}" Size="14" StrokeWidth="2.6" />
                         </Button>
                     </Panel>
+                    <!-- "+" adds things to this chat (docs/design: Chat → Add menu). Only Tools & integrations is wired today;
+                         the rest need runtime support. Managed knowledge is admin-only, so the manage link is too. -->
+                    <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+                        <Button x:Name="ComposerPlus" Classes="composer-plus" ToolTip.Tip="Add to this chat" AutomationProperties.Name="Add to this chat">
+                            <ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Add}" Size="17" StrokeWidth="2.2" />
+                            <Button.Flyout>
+                                <Flyout Placement="TopEdgeAlignedLeft" ShowMode="Standard">
+                                    <StackPanel Width="270" Margin="-4">
+                                        <TextBlock Text="ADD TO THIS CHAT" FontSize="10.5" FontWeight="Bold"
+                                                   Foreground="{DynamicResource TextMuted}" Margin="8,4,0,6" />
+                                        <Button Classes="navitem flyitem" Height="32" IsEnabled="False">
+                                            <DockPanel><TextBlock DockPanel.Dock="Right" Text="Soon" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                                <StackPanel Orientation="Horizontal" Spacing="9"><ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Attach}" Size="15" /><TextBlock Text="Attach files" FontSize="12.5" VerticalAlignment="Center" /></StackPanel></DockPanel>
+                                        </Button>
+                                        <Button Classes="navitem flyitem" Height="32" IsEnabled="False">
+                                            <DockPanel><TextBlock DockPanel.Dock="Right" Text="Soon" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                                <StackPanel Orientation="Horizontal" Spacing="9"><ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Agents}" Size="15" /><TextBlock Text="Agent" FontSize="12.5" VerticalAlignment="Center" /></StackPanel></DockPanel>
+                                        </Button>
+                                        <Button Classes="navitem flyitem" Height="32" IsEnabled="False">
+                                            <DockPanel><TextBlock DockPanel.Dock="Right" Text="Soon" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                                <StackPanel Orientation="Horizontal" Spacing="9"><ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Knowledge}" Size="15" /><TextBlock Text="Skill" FontSize="12.5" VerticalAlignment="Center" /></StackPanel></DockPanel>
+                                        </Button>
+                                        <Button Classes="navitem flyitem" Height="32" IsEnabled="False">
+                                            <DockPanel><TextBlock DockPanel.Dock="Right" Text="Soon" FontSize="11.5" Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
+                                                <StackPanel Orientation="Horizontal" Spacing="9"><ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Knowledge}" Size="15" /><TextBlock Text="Knowledge" FontSize="12.5" VerticalAlignment="Center" /></StackPanel></DockPanel>
+                                        </Button>
+                                        <Button Classes="navitem flyitem" Height="32" Click="OnAddMenuItemClick"
+                                                Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).Sidebar.ToggleMcpDropdownCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="9"><ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Integrations}" Size="15" /><TextBlock Text="Tools &amp; integrations" FontSize="12.5" VerticalAlignment="Center" /></StackPanel>
+                                        </Button>
+                                        <StackPanel IsVisible="{Binding $parent[Window].((vm:MainViewModel)DataContext).IsAdmin}">
+                                            <Border Height="1" Margin="2,4" Background="{DynamicResource SurfaceBorder}" />
+                                            <Button Classes="navitem flyitem" Height="32" CommandParameter="Artifacts" Click="OnAddMenuItemClick"
+                                                    Command="{Binding $parent[Window].((vm:MainViewModel)DataContext).Sidebar.NavigateCommand}">
+                                                <TextBlock Text="Manage in Knowledge →" FontSize="12" FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource BrandPrimary}" VerticalAlignment="Center" />
+                                            </Button>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Flyout>
+                            </Button.Flyout>
+                        </Button>
+                        <views:ContextChipsView Borderless="True" HorizontalAlignment="Left" />
+                    </StackPanel>
+                    </DockPanel>
                     <Grid>
                             <TextBox x:Name="InputBox"
                                      Text="{Binding InputText}"
@@ -154,7 +212,7 @@
                                      AcceptsReturn="True"
                                      TextWrapping="Wrap"
                                      Classes="composer-input"
-                                     MinHeight="44"
+                                     MinHeight="36"
                                      MaxHeight="300"
                                      Padding="2,2"
                                      Background="Transparent"

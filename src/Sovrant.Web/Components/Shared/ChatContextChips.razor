@@ -313,6 +313,14 @@
         }
     }
 
+    /// <summary>The composer's "+" menu opens the integrations list (no-op if it is already open).</summary>
+    public async Task OpenIntegrationsAsync()
+    {
+        if (!_mcpDropdownOpen)
+            await ToggleMcpDropdown();
+        StateHasChanged();
+    }
+
     private async Task ToggleMcpDropdown()
     {
         _mcpDropdownOpen = !_mcpDropdownOpen;
