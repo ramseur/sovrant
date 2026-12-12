@@ -9,6 +9,8 @@
 @using Sovrant.Runtime.Workspaces
 @using Sovrant.Web.Adapters
 @using Sovrant.Web.Services
+@using Sovrant.Web.Components.Shared
+@using Sovrant.Api.Ui
 
 @inject IPrincipalAccessor Principal
 @inject MutableAuthProvider AuthProvider
@@ -22,93 +24,97 @@
 @inject ActiveContextService ActiveContext
 @inject NavigationManager Nav
 
-<div class="settings-page">
-    <h1>Providers</h1>
+<PageHeader Title="Providers" Subtitle="API keys and endpoints. The model dropdown at the top uses the active provider's connection." OnRefresh="LoadProfilesAsync">
+    <Actions>
+        <button class="btn-primary ph-btn" type="button" @onclick="OpenAdd"><SovrantIcon Name="@IconNames.Add" StrokeWidth="2.4" />Add provider</button>
+    </Actions>
+</PageHeader>
 
-    <div class="settings-section">
-        <h2>Your Providers</h2>
-        <p class="text-muted text-sm">Configure API keys and endpoints. The model dropdown above uses the active provider's connection.</p>
-
+<div class="gwrap">
+    @if (!string.IsNullOrEmpty(_statusMessage))
+    {
+        <div class="status-message" style="margin:0 22px 8px">@_statusMessage</div>
+    }
+    <div class="ggrid">
         @if (_savedProfiles.Count == 0)
         {
-            <p class="text-secondary">Add a provider below to get started.</p>
+            <div class="gempty"><div class="h">No providers yet</div><div class="p">Add a provider to get started.</div></div>
         }
         @foreach (var profile in _savedProfiles)
         {
-            <div class="provider-card">
-                <div class="provider-info">
-                    <div class="provider-name">@profile.Provider</div>
-                    <div class="provider-detail">@profile.BaseUrl</div>
+            <div class="gcard" style="cursor:default;min-height:0">
+                <div class="gtop">
+                    <span class="gic c-ok"><SovrantIcon Name="@IconNames.Model" StrokeWidth="2" /></span>
+                    <div class="gtt">
+                        <div class="gnm">@(string.IsNullOrWhiteSpace(profile.Name) ? profile.Provider : profile.Name)</div>
+                        <div class="gsub">@profile.Provider</div>
+                    </div>
                 </div>
-                <div class="provider-actions">
-                    <button class="btn-sm btn-danger" @onclick="() => RequestDeleteProfile(profile)">Delete</button>
+                <div class="gdesc">@profile.BaseUrl</div>
+                <div class="gmeta">
+                    <span class="gm">@(IsLocalProvider(profile.Provider) ? "Local endpoint" : "Key stored encrypted")</span>
+                    <button class="gdel" @onclick="() => RequestDeleteProfile(profile)">Delete</button>
                 </div>
             </div>
         }
-
-        <h2 class="mt-16">Add Provider</h2>
-
-        <form autocomplete="off" @onsubmit:preventDefault>
-        <div class="form-field">
-            <label>Provider</label>
-            <select @bind="_selectedProvider" @bind:after="OnProviderChanged">
-                @foreach (var p in Providers)
-                {
-                    <option value="@p">@p</option>
-                }
-            </select>
-        </div>
-
-        <div class="form-field">
-            <label>API Key @(IsLocalProvider(_selectedProvider) ? "(optional)" : "")</label>
-            <input type="password" @bind="_apiKey" placeholder="@(IsLocalProvider(_selectedProvider) ? "Not required for local providers" : "sk-...")" autocomplete="off" data-lpignore="true" data-1p-ignore />
-        </div>
-
-        <div class="form-field">
-            <label>Base URL</label>
-            <input type="text" @bind="_baseUrl" placeholder="https://api.openai.com/v1" />
-            <span class="text-muted text-sm">Auto-filled when you select a provider. Edit for custom endpoints.</span>
-        </div>
-
-        <div class="card">
-            <div class="form-field">
-                <input type="text" @bind="_newProfileName" placeholder="Display name (or leave blank for auto)" />
-            </div>
-
-            @* Phase 148: team workspaces plus one option for every personal workspace (the default set) —
-               not one checkbox per person. Nothing ticked by default: a new provider can cost money. *@
-            <div class="form-field">
-                <label>Available in</label>
-                <div class="multi-select-box">
-                    @foreach (var ws in _allWorkspaces.Where(w => w.Type != Sovrant.Runtime.Workspaces.WorkspaceType.Personal))
-                    {
-                        <label>
-                            <input type="checkbox"
-                                   checked="@_selectedWorkspaceIds.Contains(ws.WorkspaceId)"
-                                   @onchange="e => ToggleWorkspace(ws.WorkspaceId, (bool)(e.Value ?? false))" />
-                            @ws.Name
-                        </label>
-                    }
-                    <label>
-                        <input type="checkbox" checked="@_addToDefaultSet" @onchange="e => _addToDefaultSet = (bool)(e.Value ?? false)" />
-                        Personal workspaces (default set)
-                    </label>
-                </div>
-                <span class="text-muted text-sm">The default set is what every personal workspace uses. Leave everything unticked to decide later under Workspaces.</span>
-            </div>
-
-            <button class="btn-primary" @onclick="AddProvider">Add Provider</button>
-        </div>
-        </form>
-
-        @if (!string.IsNullOrEmpty(_statusMessage))
-        {
-            <div class="status-message">@_statusMessage</div>
-        }
-
-        <p class="text-muted text-sm">API keys are encrypted with AES-256-GCM and stored in the Sovrant database. Switch between providers from the model dropdown at the top.</p>
     </div>
+    <p class="text-muted text-sm" style="padding:0 22px 14px">API keys are encrypted with AES-256-GCM and stored in the Sovrant database.</p>
 </div>
+
+<SideDrawer Open="_adding" Title="Add provider" Icon="@IconNames.Add" OnClose="CloseAdd">
+    <form autocomplete="off" @onsubmit:preventDefault>
+    <div class="form-field">
+        <label>Provider</label>
+        <select @bind="_selectedProvider" @bind:after="OnProviderChanged">
+            @foreach (var p in Providers)
+            {
+                <option value="@p">@p</option>
+            }
+        </select>
+    </div>
+
+    <div class="form-field">
+        <label>API Key @(IsLocalProvider(_selectedProvider) ? "(optional)" : "")</label>
+        <input type="password" @bind="_apiKey" placeholder="@(IsLocalProvider(_selectedProvider) ? "Not required for local providers" : "sk-...")" autocomplete="off" data-lpignore="true" data-1p-ignore />
+    </div>
+
+    <div class="form-field">
+        <label>Base URL</label>
+        <input type="text" @bind="_baseUrl" placeholder="https://api.openai.com/v1" />
+        <span class="text-muted text-sm">Auto-filled when you select a provider. Edit for custom endpoints.</span>
+    </div>
+
+    <div class="card">
+        <div class="form-field">
+            <input type="text" @bind="_newProfileName" placeholder="Display name (or leave blank for auto)" />
+        </div>
+
+        @* Phase 148: team workspaces plus one option for every personal workspace (the default set) —
+           not one checkbox per person. Nothing ticked by default: a new provider can cost money. *@
+        <div class="form-field">
+            <label>Available in</label>
+            <div class="multi-select-box">
+                @foreach (var ws in _allWorkspaces.Where(w => w.Type != Sovrant.Runtime.Workspaces.WorkspaceType.Personal))
+                {
+                    <label>
+                        <input type="checkbox"
+                               checked="@_selectedWorkspaceIds.Contains(ws.WorkspaceId)"
+                               @onchange="e => ToggleWorkspace(ws.WorkspaceId, (bool)(e.Value ?? false))" />
+                        @ws.Name
+                    </label>
+                }
+                <label>
+                    <input type="checkbox" checked="@_addToDefaultSet" @onchange="e => _addToDefaultSet = (bool)(e.Value ?? false)" />
+                    Personal workspaces (default set)
+                </label>
+            </div>
+            <span class="text-muted text-sm">The default set is what every personal workspace uses. Leave everything unticked to decide later under Workspaces.</span>
+        </div>
+
+        <button class="btn-primary" @onclick="AddProvider">Add provider</button>
+    </div>
+    </form>
+</SideDrawer>
 
 <DeleteConfirmModal @ref="_deleteModal" />
 
@@ -116,6 +122,9 @@
     [Inject] private IJSRuntime JS { get; set; } = default!;
 
     private DeleteConfirmModal _deleteModal = default!;
+    private bool _adding;
+    private void OpenAdd() { _adding = true; _statusMessage = string.Empty; }
+    private void CloseAdd() => _adding = false;
 
     private string _selectedProvider = "OpenAI";
     private string _apiKey = string.Empty;
@@ -258,6 +267,7 @@
             _newProfileName = string.Empty;
             _selectedWorkspaceIds.Clear();
             _statusMessage = $"Provider '{_selectedProvider}' saved. Pick a model from the dropdown at the top.";
+            _adding = false;
         }
         catch (Exception ex) { _statusMessage = $"Failed to add provider: {ex.Message}"; }
     }
