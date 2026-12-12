@@ -4,6 +4,7 @@ using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sovrant.Runtime.Auth;
 using Sovrant.Runtime.Users;
 using Sovrant.Runtime.Workflows;
@@ -61,6 +62,43 @@ public sealed class WorkflowPlanRoutesTests : IClassFixture<SovrantWebAppFactory
         var wf = await resp.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal("awaitingHuman", wf.GetProperty("status").GetString());
         Assert.Contains("write the release notes", wf.GetProperty("plan_json").GetString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Plan_Files_The_Run_Conversation_In_The_Callers_Folder()
+    {
+        using var app = _factory.WithWebHostBuilder(b => b.ConfigureTestServices(s =>
+        {
+            s.AddSingleton<IWorkflowPlanner, SimpleWorkflowPlanner>();
+            // The factory's default session store doesn't keep kinds; use the real SQLite one (internal to Sovrant.Runtime).
+            s.RemoveAll<Sovrant.Runtime.Session.ISessionStore>();
+            s.AddSingleton<Sovrant.Runtime.Session.ISessionStore>(sp => (Sovrant.Runtime.Session.ISessionStore)Activator.CreateInstance(
+                typeof(Sovrant.Runtime.Session.ISessionStore).Assembly.GetType("Sovrant.Runtime.Storage.SqliteSessionStore", throwOnError: true)!,
+                sp.GetRequiredService<Sovrant.Runtime.Storage.SqliteStorageProvider>())!);
+        }));
+        using var client = app.CreateClient();
+        var users = app.Services.GetRequiredService<IUserService>();
+        var tokens = app.Services.GetRequiredService<ITokenService>();
+        var planner = await users.CreateAsync(userId: $"wfp-folder-{Guid.NewGuid():N}", role: "user");
+        var token = (await tokens.IssueAsync(planner.UserId, name: "test")).Plaintext;
+        var folder = await app.Services.GetRequiredService<Sovrant.Runtime.Session.ISessionFolderStore>()
+            .CreateAsync(planner.UserId, "Proposals", null);
+
+        var req = new HttpRequestMessage(HttpMethod.Post, "/v1/workflows/plan")
+        {
+            Content = JsonContent.Create(new { goal = "plan in a folder" }),
+        };
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        req.Headers.Add("X-Folder-Id", folder.FolderId);
+        var resp = await client.SendAsync(req);
+        Assert.Equal(HttpStatusCode.Created, resp.StatusCode);
+        var wf = await resp.Content.ReadFromJsonAsync<JsonElement>();
+
+        var sessions = await app.Services.GetRequiredService<Sovrant.Runtime.Session.ISessionStore>()
+            .ListWithTitlesAsync(planner.UserId);
+        var row = Assert.Single(sessions, x => x.SessionId == wf.GetProperty("session_id").GetString());
+        Assert.Equal(Sovrant.Runtime.Session.SessionKind.Workflow, row.Kind);
+        Assert.Equal(folder.FolderId, row.FolderId);
     }
 
     [Fact]

@@ -22,6 +22,18 @@
             </div>
         }
 
+        @if (ShowLibrary)
+        {
+            @* Agents mode: the agent library on top of the same session list Chat mode shows (Phase 154). *@
+            <div class="nav-section-header">LIBRARY</div>
+            @foreach (var item in AppNavModel.Groups.First(g => g.Key == "agents").Items)
+            {
+                <button class="sf-lib @(AppNavModel.IsActive(item.Href, CurrentPath) ? "on" : "")" @onclick="() => Nav.NavigateTo(item.Href)">
+                    <span>@item.Label</span>
+                </button>
+            }
+        }
+
         <!-- Active background sessions -->
         @if (_activeSessions.Count > 0)
         {
@@ -119,6 +131,10 @@
                 @RowMarkup(row)
             }
         }
+        <div class="sf-row sf-newrow" style="--d:0" @onclick='() => Nav.NavigateTo("/history")'>
+            <span class="sf-tw"></span>
+            <span class="sf-tx"><span class="sf-name sf-name-plain">History →</span></span>
+        </div>
     </div>
 
     @if (_selecting)
@@ -181,6 +197,11 @@
 
 @code {
     [Parameter] public EventCallback<string> OnNavigate { get; set; }
+
+    /// <summary>Agents mode shows the library above the session list; the list itself is identical in both modes.</summary>
+    [Parameter] public bool ShowLibrary { get; set; }
+
+    private string CurrentPath => "/" + Nav.ToBaseRelativePath(Nav.Uri);
 
     [Inject] private ActiveContextService ActiveContext { get; set; } = default!;
     [Inject] private ActiveSessionsService ActiveSessions { get; set; } = default!;
@@ -249,7 +270,11 @@
             else
             {
                 <span class="sf-tw"></span>
-                <span class="sf-dot @(isRunning ? "live" : "")"></span>
+                @if (row.SessionKind is not "chat")
+                {
+                    <span class="sf-kind" title="@KindLabel(row.SessionKind)"><SovrantIcon Name="@KindIcon(row.SessionKind)" Size="12" StrokeWidth="2" /></span>
+                }
+                <span class="sf-dot @DotClass(row, isRunning)"></span>
             }
             <span class="sf-tx">
                 <span class="sf-name">@row.Text</span>
@@ -277,6 +302,36 @@
             <button class="sf-more" title="More" aria-label="More actions" @onclick="() => OpenMenu(row)" @onclick:stopPropagation="true"><SovrantIcon Name="@IconNames.More" StrokeWidth="2.4" /></button>
         </div>
     };
+
+    /// <summary>Phase 154 - the row icon for a run conversation (chats keep the plain dot).</summary>
+    internal static string KindIcon(string kind) => kind switch
+    {
+        "agent" => IconNames.Agents,
+        "team" or "swarm" => IconNames.Orchestration,
+        "workflow" => IconNames.Workflow,
+        _ => IconNames.Chat,
+    };
+
+    internal static string KindLabel(string kind) => kind switch
+    {
+        "agent" => "Agent run",
+        "team" => "Team run",
+        "swarm" => "Swarm run",
+        "workflow" => "Workflow run",
+        "webhook" => "Webhook",
+        _ => "Chat",
+    };
+
+    /// <summary>Phase 154 - status dot colour: live while running here, else the run's own status.</summary>
+    private static string DotClass(SessionTreeRow row, bool isRunning) =>
+        isRunning ? "live" : row.RunStatus switch
+        {
+            "running" => "live",
+            "waiting" => "wait",
+            "failed" => "fail",
+            "done" => "done",
+            _ => "",
+        };
 
     // ── bulk select ─────────────────────────────────────────────────────────
 

@@ -21,6 +21,8 @@ public enum SessionTreeRowKind
 /// <param name="ProjectId">Phase 149 — the project the row belongs to (a project row's own id); <c>null</c> for "No project".</param>
 /// <param name="IsPrivateProject">Project rows only: the project is Private (members and admins only).</param>
 /// <param name="IsPinned">Project rows only: the person pinned it.</param>
+/// <param name="SessionKind">Sessions only: Phase 154 kind (chat, agent, team, swarm, workflow, webhook) for the row icon.</param>
+/// <param name="RunStatus">Sessions only: Phase 154 run status for the status dot (null for chats).</param>
 /// <param name="Meta">Sessions only: the derived label line ("Agent · x, Workflow · Running"), or the folder path in search results.</param>
 public sealed record SessionTreeRow(
     SessionTreeRowKind Kind,
@@ -36,7 +38,9 @@ public sealed record SessionTreeRow(
     DateTimeOffset UpdatedAt = default,
     string? ProjectId = null,
     bool IsPrivateProject = false,
-    bool IsPinned = false);
+    bool IsPinned = false,
+    string SessionKind = Sovrant.Runtime.Session.SessionKind.Chat,
+    string? RunStatus = null);
 
 /// <summary>Phase 133 — builds sidebar rows from a user's folders and conversations.</summary>
 public static class SessionFolderTree
@@ -227,7 +231,9 @@ public static class SessionFolderTree
         new(SessionTreeRowKind.Session, s.SessionId, DisplayTitle(s), depth, s.FolderId,
             Meta: SessionLabels.Line(s.Labels) is { Length: > 0 } line ? line : null,
             MetaActive: s.Labels?.Any(l => l.IsActive) == true,
-            UpdatedAt: s.UpdatedAt);
+            UpdatedAt: s.UpdatedAt,
+            SessionKind: s.Kind,
+            RunStatus: s.RunStatus);
 
     private static IEnumerable<SessionFolder> Ordered(IEnumerable<SessionFolder> folders) =>
         folders.OrderBy(f => f.Name, StringComparer.OrdinalIgnoreCase);

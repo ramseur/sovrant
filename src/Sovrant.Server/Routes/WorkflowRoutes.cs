@@ -171,7 +171,8 @@ internal static class WorkflowRoutes
             {
                 var workflow = await planner.GenerateAsync(
                     req.Goal, req.SessionId, req.WorkspaceId, req.ProjectId,
-                    HttpContextAuthExtensions.GetUserId(ctx), ct);
+                    HttpContextAuthExtensions.GetUserId(ctx),
+                    ctx.Request.Headers["X-Folder-Id"].FirstOrDefault(), ct);
                 return Results.Json(workflow, s_jsonOptions, statusCode: 201);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)

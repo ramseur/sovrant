@@ -1,0 +1,260 @@
+@page "/history"
+@using Sovrant.Runtime.Paging
+@using Sovrant.Runtime.Projects
+@using Sovrant.Runtime.Session
+@using Sovrant.Runtime.Workspaces
+@using Sovrant.Web.Services
+@using Sovrant.Web.Components.Layout
+@using Sovrant.Web.Components.Shared
+@using Sovrant.Api.Ui
+@inject WebSessionService Session
+@inject NavigationManager Nav
+
+@*
+    Phase 154 - History: every chat, agent run, team run and workflow run in one searchable, paged list. Paging, search and
+    every filter run in the store, so the total and the page always agree. It lists the signed-in person's own sessions only,
+    so a private session never shows up for anyone else.
+*@
+<PageHeader Title="History" Subtitle="@Subtitle" OnRefresh="LoadAsync" />
+
+<div class="gwrap">
+    <div class="gtools">
+        <div class="gsearch">
+            <SovrantIcon Name="@IconNames.Search" StrokeWidth="2" />
+            <input type="search" placeholder="Search sessions…" aria-label="Search sessions" @bind="_query" @bind:event="oninput" @bind:after="OnQueryChanged" />
+        </div>
+        <div class="gchips" role="group" aria-label="Kind">
+            @foreach (var k in Kinds)
+            {
+                var key = k.Key;
+                <button type="button" class="gchip @(_kind == key ? "on" : "")" @onclick="() => SetKind(key)">@k.Label<span class="n">@CountFor(key)</span></button>
+            }
+        </div>
+    </div>
+    <div class="gtools hist-filters" style="padding-top:0">
+        <label>Status
+            <select aria-label="Status" @bind="_status" @bind:after="FilterChanged">
+                <option value="">Any</option>
+                @foreach (var s in SessionRunStatus.All) { <option value="@s">@StatusLabel(s)</option> }
+            </select>
+        </label>
+        <label>Project
+            <select aria-label="Project" @bind="_project" @bind:after="FilterChanged">
+                <option value="">All</option>
+                <option value="@SessionHistoryFilter.NoProject">No project</option>
+                @foreach (var p in _projects) { <option value="@p.ProjectId">@p.Name</option> }
+            </select>
+        </label>
+        <label>Date
+            <select aria-label="Date" @bind="_range" @bind:after="FilterChanged">
+                <option value="">Any time</option>
+                <option value="1">Last 24 hours</option>
+                <option value="7">Last 7 days</option>
+                <option value="30">Last 30 days</option>
+            </select>
+        </label>
+    </div>
+
+    @if (!string.IsNullOrEmpty(_error))
+    {
+        <div class="page-error-banner" role="alert">
+            <SovrantIcon Name="@IconNames.Warning" Size="15" StrokeWidth="2" />
+            <span class="error-message">@_error</span>
+            <button class="btn-sm" @onclick="LoadAsync">Retry</button>
+        </div>
+    }
+
+    @if (_loading && _items.Count == 0)
+    {
+        <p class="loading-row">Loading history…</p>
+    }
+    else if (_items.Count == 0)
+    {
+        <div class="gempty"><div class="h">@(Filtering ? "No sessions match" : "No sessions yet")</div>
+            @if (Filtering) { <div>Try a different search or clear the filters.</div> }
+        </div>
+    }
+    else
+    {
+        <table class="gtable">
+            <thead><tr><th>Session</th><th>Kind</th><th>Project</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+            <tbody>
+                @foreach (var s in _items)
+                {
+                    var item = s;
+                    <tr class="hist-row" @onclick="() => OpenAsync(item)">
+                        <td>
+                            <div class="who">
+                                <span class="hist-ico"><SovrantIcon Name="@Sidebar.KindIcon(item.Kind)" Size="14" StrokeWidth="2" /></span>
+                                <span class="gnm">@TitleOf(item)</span>
+                                @if (item.IsPrivate) { <span class="hist-lock" title="Private"><SovrantIcon Name="@IconNames.Private" Size="12" StrokeWidth="2.2" /></span> }
+                            </div>
+                        </td>
+                        <td class="text-muted">@Sidebar.KindLabel(item.Kind)</td>
+                        <td class="text-muted">@ProjectName(item.ProjectId)</td>
+                        <td>
+                            @if (item.RunStatus is { Length: > 0 } rs)
+                            {
+                                <span class="outcome-badge @StatusClass(rs)">@StatusLabel(rs)</span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">—</span>
+                            }
+                        </td>
+                        <td class="text-muted" title="@item.UpdatedAt.LocalDateTime.ToString("f")">@When(item.UpdatedAt)</td>
+                        <td class="gtact" @onclick:stopPropagation="true">
+                            <details class="rmenu">
+                                <summary aria-label="Actions for @TitleOf(item)"><SovrantIcon Name="@IconNames.More" Size="16" StrokeWidth="2" /></summary>
+                                <div class="rmenu-pop">
+                                    <button @onclick="() => OpenAsync(item)">Open</button>
+                                    <button class="danger" @onclick="() => DeleteAsync(item)">Delete</button>
+                                </div>
+                            </details>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+
+    <Pager Total="_total" Page="_page" PageSize="_pageSize" PageSizes="@(new[] { 25, 50, 100 })" Noun="session"
+           PageChanged="GoToPage" PageSizeChanged="ChangePageSize" />
+</div>
+
+@code {
+    [Inject] private ISessionStore Sessions { get; set; } = default!;
+    [Inject] private IProjectService ProjectService { get; set; } = default!;
+    [Inject] private ActiveContextService ActiveContext { get; set; } = default!;
+
+    private sealed record KindTab(string Key, string Label);
+    private static readonly KindTab[] Kinds =
+    [
+        new("", "All"), new(SessionKind.Chat, "Chats"), new(SessionKind.Agent, "Agent runs"),
+        new(SessionKind.Team, "Team runs"), new(SessionKind.Swarm, "Swarm runs"), new(SessionKind.Workflow, "Workflow runs"),
+    ];
+
+    private IReadOnlyList<SessionListItem> _items = [];
+    private IReadOnlyDictionary<string, int> _counts = new Dictionary<string, int>();
+    private IReadOnlyList<Project> _projects = [];
+    private string _kind = "";
+    private string _status = "";
+    private string _project = "";
+    private string _range = "";
+    private string _query = "";
+    private string _error = "";
+    private int _page = 1;
+    private int _pageSize = 25;
+    private int _total;
+    private bool _loading = true;
+    private CancellationTokenSource? _debounce;
+
+    private string Me => Session.UserId ?? string.Empty;
+    private bool Filtering => _kind != "" || _status != "" || _project != "" || _range != "" || !string.IsNullOrWhiteSpace(_query);
+    private string Subtitle => $"{_counts.Values.Sum():N0} session{(_counts.Values.Sum() == 1 ? "" : "s")} across every project";
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            if (!string.IsNullOrEmpty(ActiveContext.WorkspaceId))
+                _projects = (await ProjectService.ListVisibleAsync(ActiveContext.WorkspaceId, Me)).OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+        }
+        catch (Exception ex) when (ex is NotSupportedException or ProjectException) { _projects = []; }
+        await LoadAsync();
+    }
+
+    private int CountFor(string kind) => kind == "" ? _counts.Values.Sum() : _counts.GetValueOrDefault(kind);
+
+    private async Task LoadAsync()
+    {
+        _loading = true;
+        _error = "";
+        try
+        {
+            var since = _range is { Length: > 0 } && int.TryParse(_range, out var days) ? DateTimeOffset.UtcNow.AddDays(-days) : (DateTimeOffset?)null;
+            var filter = new SessionHistoryFilter(
+                Kind: _kind == "" ? null : _kind,
+                Status: _status == "" ? null : _status,
+                ProjectId: _project == "" ? null : _project,
+                Since: since);
+            var result = await Sessions.PageHistoryAsync(filter, PageRequest.ForPage(_page, _pageSize, _query), Me);
+            _items = result.Page.Items;
+            _total = result.Page.Total;
+            _counts = result.KindCounts;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _error = $"Couldn't load history: {ex.Message}";
+        }
+        finally { _loading = false; }
+    }
+
+    private async Task SetKind(string kind) { _kind = kind; _page = 1; await LoadAsync(); }
+    private async Task FilterChanged() { _page = 1; await LoadAsync(); }
+    private async Task GoToPage(int page) { _page = page; await LoadAsync(); }
+    private async Task ChangePageSize(int size) { _pageSize = size; _page = 1; await LoadAsync(); }
+
+    /// <summary>Waits for a pause in typing, then searches from page 1.</summary>
+    private async Task OnQueryChanged()
+    {
+        _debounce?.Cancel();
+        _debounce?.Dispose();
+        var cts = _debounce = new CancellationTokenSource();
+        try { await Task.Delay(250, cts.Token); }
+        catch (TaskCanceledException) { return; }
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private void OpenAsync(SessionListItem s)
+    {
+        var known = s.ProjectId is not null && _projects.Any(p => p.ProjectId == s.ProjectId);
+        ActiveContext.SetScope(known ? SidebarScope.Of(s.ProjectId!) : SidebarScope.None, known ? ProjectName(s.ProjectId) : null);
+        ActiveContext.ResumeSession(s.SessionId);
+        Nav.NavigateTo("/");
+    }
+
+    private async Task DeleteAsync(SessionListItem s)
+    {
+        try
+        {
+            await Sessions.DeleteAsync(s.SessionId, ownerUserId: Me);
+            ActiveContext.NotifyDataChanged();
+            if (_items.Count == 1 && _page > 1) _page--;
+            await LoadAsync();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { _error = $"Couldn't delete that session: {ex.Message}"; }
+    }
+
+    private string ProjectName(string? projectId) =>
+        projectId is null ? "No project" : _projects.FirstOrDefault(p => p.ProjectId == projectId)?.Name ?? "No project";
+
+    private static string TitleOf(SessionListItem s) => string.IsNullOrWhiteSpace(s.Title) ? SessionFolderTree.UntitledText : s.Title!;
+
+    private static string StatusLabel(string s) => s switch
+    {
+        SessionRunStatus.Running => "Running",
+        SessionRunStatus.Waiting => "Needs review",
+        SessionRunStatus.Done => "Done",
+        SessionRunStatus.Failed => "Failed",
+        SessionRunStatus.Cancelled => "Cancelled",
+        _ => s,
+    };
+
+    private static string StatusClass(string s) => s switch
+    {
+        SessionRunStatus.Done => "success",
+        SessionRunStatus.Failed => "fail",
+        SessionRunStatus.Waiting => "warning",
+        SessionRunStatus.Running => "info",
+        _ => "",
+    };
+
+    private static string When(DateTimeOffset at)
+    {
+        var local = at.ToLocalTime();
+        var today = DateTimeOffset.Now.Date;
+        return local.Date == today ? $"Today {local:t}" : local.Date == today.AddDays(-1) ? "Yesterday" : local.ToString("MMM d");
+    }
+}

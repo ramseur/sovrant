@@ -2852,6 +2852,9 @@ details[open] .doc-advanced-toggle::before { transform: rotate(45deg); }
 .outcome-badge.success { background: rgba(76, 175, 80, 0.2); color: var(--status-pass); }
 .outcome-badge.failure { background: rgba(244, 67, 54, 0.2); color: var(--status-fail); }
 .outcome-badge.unknown { background: var(--surface-hover); color: var(--text-muted); }
+.outcome-badge.warn, .outcome-badge.warning { background: rgba(217, 154, 0, 0.2); color: var(--status-warn, #d99a00); }
+.outcome-badge.info { background: rgba(33, 150, 243, 0.18); color: var(--brand-primary); }
+.outcome-badge.fail, .outcome-badge.danger { background: rgba(244, 67, 54, 0.2); color: var(--status-fail); }
 
 /* ===== Command palette ===== */
 .palette-backdrop {
@@ -3915,6 +3918,10 @@ details[open] .doc-advanced-toggle::before { transform: rotate(45deg); }
 .sf-ico svg { width: 15px; height: 15px; }
 .sf-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-muted); flex-shrink: 0; margin: 0 4px 0 5px; }
 .sf-dot.live { background: var(--status-pass); }
+.sf-dot.wait { background: var(--status-warn, #d99a00); }
+.sf-dot.fail { background: var(--status-fail); }
+.sf-dot.done { background: var(--status-pass); opacity: .55; }
+.sf-kind { display: inline-flex; color: var(--text-muted); margin-right: 2px; }
 .sf-tx { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .sf-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sf-meta { font-size: 11px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4876,3 +4883,12 @@ h1:focus, h1[tabindex="-1"]:focus { outline: none; }
 .rmenu-pop button:hover { background: var(--surface-hover); }
 .rmenu-pop button.danger { color: var(--status-fail); }
 .gdbody .admin-config-panel h5 { margin: 20px 0 6px; }
+
+/* Phase 154 - History page */
+.hist-filters { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+.hist-filters label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-muted); }
+.hist-filters select { background: var(--surface-card); color: var(--text-primary); border: 1px solid var(--surface-border); border-radius: 6px; padding: 5px 8px; font-size: 12.5px; }
+.hist-row { cursor: pointer; }
+.hist-row .who { display: flex; align-items: center; gap: 10px; }
+.hist-ico { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 7px; background: var(--surface-hover); color: var(--text-secondary); flex-shrink: 0; }
+.hist-lock { display: inline-flex; color: var(--text-muted); }

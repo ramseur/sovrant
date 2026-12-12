@@ -185,6 +185,18 @@
     [Inject] private IServiceProvider Services { get; set; } = default!;
     [Inject] private NavigationManager Nav { get; set; } = default!;
 
+    private static readonly (string Key, string Label)[] KindChips =
+    [
+        ("", "Any kind"), (SessionKind.Chat, "Chats"), (SessionKind.Agent, "Agent runs"), (SessionKind.Team, "Team runs"),
+        (SessionKind.Swarm, "Swarm runs"), (SessionKind.Workflow, "Workflow runs"),
+    ];
+
+    private static string RunStatusClass(string s) => s switch
+    {
+        SessionRunStatus.Done => "success", SessionRunStatus.Failed => "fail", SessionRunStatus.Waiting => "warn",
+        SessionRunStatus.Running => "info", _ => "unknown",
+    };
+
     private enum ProjectTab { Conversations, Artifacts, Documents, Memory, Settings }
 
     private sealed record MemberRow(string UserId, string Email, ProjectRole Role, DateTimeOffset JoinedAt);
@@ -209,6 +221,7 @@
     private IReadOnlyList<WorkspaceMemoryEntry> _memory = [];
     private string _convSearch = string.Empty;
     private bool _onlyMine;
+    private string _kindFilter = string.Empty;
 
     // settings form
     private string _editName = string.Empty;
@@ -237,7 +250,7 @@
 
     private IEnumerable<(ProjectTab Tab, string Label, int? Count)> Tabs =>
     [
-        (ProjectTab.Conversations, "Conversations", _convs.Count),
+        (ProjectTab.Conversations, "Sessions", _convs.Count),
         (ProjectTab.Artifacts, "Artifacts", _files.Count),
         (ProjectTab.Documents, "Documents", _files.Count(f => ProjectArtifacts.IsDocument(f.Entry.RelativePath))),
         (ProjectTab.Memory, "Memory", _memory.Count),
@@ -345,13 +358,21 @@
     {
         var shown = _convs
             .Where(c => !_onlyMine || c.Mine)
+            .Where(c => _kindFilter.Length == 0 || SessionKind.Normalize(c.Item.Kind) == _kindFilter)
             .Where(c => string.IsNullOrWhiteSpace(_convSearch) || SessionFolderTree.DisplayTitle(c.Item).Contains(_convSearch, StringComparison.OrdinalIgnoreCase))
             .ToList();
         <div class="pj-toolbar">
-            <input type="text" class="pj-search" placeholder="Search conversations…" @bind="_convSearch" @bind:event="oninput" />
+            <input type="text" class="pj-search" placeholder="Search sessions…" @bind="_convSearch" @bind:event="oninput" />
             <div class="pj-chips">
                 <button class="pj-chip @(!_onlyMine ? "on" : "")" @onclick="() => _onlyMine = false">All</button>
                 <button class="pj-chip @(_onlyMine ? "on" : "")" @onclick="() => _onlyMine = true">Mine</button>
+            </div>
+            <div class="pj-chips" role="group" aria-label="Kind">
+                @foreach (var (key, label) in KindChips)
+                {
+                    var k = key;
+                    <button class="pj-chip @(_kindFilter == k ? "on" : "")" @onclick="() => _kindFilter = k">@label</button>
+                }
             </div>
         </div>
         @if (shown.Count == 0)
@@ -367,7 +388,12 @@
                     {
                         <tr>
                             <td class="pj-main">
+                                <span class="hist-ico" title="@Sovrant.Web.Components.Layout.Sidebar.KindLabel(c.Item.Kind)"><SovrantIcon Name="@Sovrant.Web.Components.Layout.Sidebar.KindIcon(c.Item.Kind)" Size="13" StrokeWidth="2" /></span>
                                 @SessionFolderTree.DisplayTitle(c.Item)
+                                @if (c.Item.RunStatus is { Length: > 0 } rs)
+                                {
+                                    <span class="outcome-badge @RunStatusClass(rs)">@rs</span>
+                                }
                                 @if (c.Item.Labels is { Count: > 0 })
                                 {
                                     <span class="pj-sub2">@SessionLabels.Line(c.Item.Labels)</span>

@@ -3,15 +3,8 @@
 @inject ActiveContextService ActiveContext
 @implements IDisposable
 
-@* Phase 149 — the list under the nav: projects and conversations in Chat mode, the agent library and sessions in Agents mode. *@
-@if (Mode == SidebarMode.Agents)
-{
-    <AgentsSidebar />
-}
-else
-{
-    <Sidebar OnNavigate="OnNavigate" />
-}
+@* Phase 149 — the list under the nav: the one session list (projects, folders, conversations and runs), with the agent library above it in Agents mode. *@
+<Sidebar OnNavigate="OnNavigate" ShowLibrary="@(Mode == SidebarMode.Agents)" />
 
 @code {
     [Parameter] public EventCallback<string> OnNavigate { get; set; }

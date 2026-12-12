@@ -39,11 +39,13 @@ public sealed class WorkflowPlanningService
         string? workspaceId = null,
         string? projectId = null,
         string? ownerUserId = null,
+        string? folderId = null,
         CancellationToken ct = default)
     {
         var workflow = await _store.CreateAsync(goal, sessionId, workspaceId, projectId, ownerUserId, ct)
             .ConfigureAwait(false);
-        await _sessionNotifier.NotifyCreatedAsync(workflow, ct).ConfigureAwait(false);
+        // Phase 154: the run's conversation is filed in the folder the caller is working in (null = the project's top level).
+        await _sessionNotifier.NotifyCreatedAsync(workflow, folderId, ct).ConfigureAwait(false);
         var plan = await _planner.PlanAsync(workflow, ct).ConfigureAwait(false);
 
         await _store.UpdateStateAsync(
