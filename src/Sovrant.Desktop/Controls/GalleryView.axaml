@@ -1,0 +1,84 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:Sovrant.Desktop.Controls"
+             xmlns:vm="using:Sovrant.Desktop.ViewModels"
+             x:Class="Sovrant.Desktop.Controls.GalleryView"
+             x:Name="Root"
+             x:DataType="ctrl:GalleryView">
+    <Grid>
+        <DockPanel>
+            <!-- Header: title, count line, actions, Refresh -->
+            <DockPanel DockPanel.Dock="Top" Margin="32,24,32,0">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8" VerticalAlignment="Top">
+                    <ContentPresenter Content="{Binding #Root.HeaderActions}" />
+                    <Button Classes="gghost" Content="Refresh" Command="{Binding #Root.RefreshCommand}"
+                            IsVisible="{Binding #Root.RefreshCommand, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <StackPanel Spacing="2">
+                    <TextBlock Text="{Binding #Root.Title}" FontSize="22" FontWeight="Bold"
+                               Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock Text="{Binding #Root.Subtitle}" FontSize="12"
+                               Foreground="{DynamicResource TextSecondary}" />
+                </StackPanel>
+            </DockPanel>
+
+            <!-- Toolbar: search + category chips -->
+            <DockPanel DockPanel.Dock="Top" Margin="32,14,32,10">
+                <TextBox DockPanel.Dock="Left" Width="320" Height="34" CornerRadius="8" Padding="12,0"
+                         VerticalContentAlignment="Center" Margin="0,0,14,0"
+                         Text="{Binding #Root.SearchText, Mode=TwoWay}"
+                         PlaceholderText="{Binding #Root.SearchPlaceholder}" />
+                <ScrollViewer HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Disabled"
+                              IsVisible="{Binding #Root.Chips, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ItemsControl ItemsSource="{Binding #Root.Chips}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:GalleryChip">
+                                <Button Classes="gchip" Classes.on="{Binding IsSelected}"
+                                        Command="{Binding #Root.ChipCommand}" CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding Label}" />
+                                        <TextBlock Text="{Binding Count}" Opacity="0.65" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </ScrollViewer>
+            </DockPanel>
+
+            <!-- Pager -->
+            <Border DockPanel.Dock="Bottom" Padding="32,10" BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="0,1,0,0">
+                <ctrl:GalleryPager DataContext="{Binding #Root.Paging}" />
+            </Border>
+
+            <!-- Cards -->
+            <Panel>
+                <ScrollViewer>
+                    <ItemsControl ItemsSource="{Binding #Root.Items}" ItemTemplate="{Binding #Root.CardTemplate}"
+                                  Margin="32,4,32,16">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <ctrl:AutoGridPanel MinItemWidth="{Binding #Root.MinCardWidth}" Spacing="12" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                    </ItemsControl>
+                </ScrollViewer>
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6"
+                            IsVisible="{Binding #Root.IsEmpty}">
+                    <TextBlock Text="{Binding #Root.EmptyText}" FontSize="15" FontWeight="SemiBold"
+                               HorizontalAlignment="Center" Foreground="{DynamicResource TextPrimary}" />
+                    <TextBlock Text="Try a different search or clear the filters." FontSize="12"
+                               HorizontalAlignment="Center" Foreground="{DynamicResource TextMuted}" />
+                </StackPanel>
+            </Panel>
+        </DockPanel>
+
+        <ctrl:SideDrawer IsOpen="{Binding #Root.IsDrawerOpen}" Title="{Binding #Root.DrawerTitle}"
+                         Subtitle="{Binding #Root.DrawerSubtitle}" IconName="{Binding #Root.DrawerIcon}"
+                         Body="{Binding #Root.DrawerBody}" Footer="{Binding #Root.DrawerFooter}"
+                         DrawerWidth="{Binding #Root.DrawerWidth}" CloseCommand="{Binding #Root.CloseDrawerCommand}" />
+    </Grid>
+</UserControl>

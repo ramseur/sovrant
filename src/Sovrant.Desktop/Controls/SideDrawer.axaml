@@ -1,0 +1,56 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ctrl="using:Sovrant.Desktop.Controls"
+             xmlns:ui="using:Sovrant.Api.Ui"
+             x:Class="Sovrant.Desktop.Controls.SideDrawer"
+             x:Name="Root"
+             x:DataType="ctrl:SideDrawer"
+             IsVisible="{Binding #Root.IsOpen}"
+             Focusable="True">
+    <Grid>
+        <!-- Scrim: a click outside the drawer closes it. -->
+        <Border x:Name="Scrim" Background="#66000000" />
+        <Border HorizontalAlignment="Right" Width="{Binding #Root.DrawerWidth}"
+                Background="{DynamicResource SurfaceCard}"
+                BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1,0,0,0"
+                BoxShadow="-8 0 24 0 #55000000">
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Padding="20,16,12,12"
+                        BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="0,0,0,1">
+                    <DockPanel>
+                        <Button x:Name="CloseButton" DockPanel.Dock="Right" Width="32" Height="32" Padding="0"
+                                Background="Transparent" BorderThickness="0" CornerRadius="8"
+                                VerticalAlignment="Top" Cursor="Hand"
+                                Foreground="{DynamicResource TextSecondary}"
+                                ToolTip.Tip="Close (Esc)">
+                            <ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Close}" Size="16" />
+                        </Button>
+                        <Border DockPanel.Dock="Left" Width="40" Height="40" CornerRadius="10" Margin="0,0,12,0"
+                                Background="{DynamicResource BrandPrimarySoft}"
+                                IsVisible="{Binding #Root.IconName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+                            <ctrl:SovrantIcon IconName="{Binding #Root.IconName}" Size="18"
+                                              Foreground="{DynamicResource BrandPrimary}"
+                                              HorizontalAlignment="Center" VerticalAlignment="Center" />
+                        </Border>
+                        <StackPanel VerticalAlignment="Center" Spacing="2">
+                            <TextBlock Text="{Binding #Root.Title}" FontSize="16" FontWeight="SemiBold"
+                                       TextTrimming="CharacterEllipsis"
+                                       Foreground="{DynamicResource TextPrimary}" />
+                            <TextBlock Text="{Binding #Root.Subtitle}" FontSize="12" TextTrimming="CharacterEllipsis"
+                                       IsVisible="{Binding #Root.Subtitle, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                       Foreground="{DynamicResource TextMuted}" />
+                        </StackPanel>
+                    </DockPanel>
+                </Border>
+                <Border DockPanel.Dock="Bottom" Padding="20,12"
+                        BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="0,1,0,0"
+                        IsVisible="{Binding #Root.Footer, Converter={x:Static ObjectConverters.IsNotNull}}">
+                    <ContentPresenter Content="{Binding #Root.Footer}" />
+                </Border>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                    <ContentPresenter Content="{Binding #Root.Body}" Margin="20,16" />
+                </ScrollViewer>
+            </DockPanel>
+        </Border>
+    </Grid>
+</UserControl>

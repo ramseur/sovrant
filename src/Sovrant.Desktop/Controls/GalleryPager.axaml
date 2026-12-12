@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="using:Sovrant.Desktop.ViewModels"
+             x:Class="Sovrant.Desktop.Controls.GalleryPager"
+             x:DataType="vm:GalleryPaging">
+    <DockPanel>
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6"
+                    IsVisible="{Binding ShowControls}" VerticalAlignment="Center">
+            <TextBlock Text="Per page" FontSize="12" VerticalAlignment="Center"
+                       Foreground="{DynamicResource TextMuted}" Margin="0,0,2,0" />
+            <ComboBox ItemsSource="{Binding PageSizes}" SelectedItem="{Binding PageSize, Mode=TwoWay}"
+                      MinWidth="72" Height="30" FontSize="12" Padding="8,0" />
+            <Button Classes="gpg" Content="Previous" Command="{Binding PreviousCommand}" IsEnabled="{Binding HasPrevious}" />
+            <ItemsControl ItemsSource="{Binding Numbers}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="4" /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate DataType="vm:GalleryPageNumber">
+                        <Button Classes="gpg" Classes.on="{Binding IsCurrent}" Content="{Binding Text}" MinWidth="32"
+                                IsEnabled="{Binding !IsEllipsis}"
+                                Command="{Binding $parent[ItemsControl].((vm:GalleryPaging)DataContext).GoToCommand}"
+                                CommandParameter="{Binding Number}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <Button Classes="gpg" Content="Next" Command="{Binding NextCommand}" IsEnabled="{Binding HasNext}" />
+        </StackPanel>
+        <TextBlock Text="{Binding Range}" FontSize="12" VerticalAlignment="Center"
+                   Foreground="{DynamicResource TextSecondary}" />
+    </DockPanel>
+</UserControl>

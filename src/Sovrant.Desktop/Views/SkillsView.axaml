@@ -2,221 +2,114 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:vm="using:Sovrant.Desktop.ViewModels"
              xmlns:ctrl="using:Sovrant.Desktop.Controls"
+             xmlns:ui="using:Sovrant.Api.Ui"
              x:Class="Sovrant.Desktop.Views.SkillsView"
              x:DataType="vm:SkillsViewModel"
              Background="{DynamicResource SurfaceBackground}">
 
-    <DockPanel>
-        <!-- Header -->
-        <StackPanel DockPanel.Dock="Top" Margin="32,24,32,0" Spacing="12">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                    <Button Content="+ New"
-                            Command="{Binding NewSkillCommand}"
-                            Padding="12,6" CornerRadius="6"
-                            Background="{DynamicResource BrandPrimary}"
-                            Foreground="White" />
-                    <Button Content="Refresh"
-                            Command="{Binding RefreshCommand}"
-                            Padding="12,6"
-                            CornerRadius="6"
-                            Background="Transparent"
-                            Foreground="{DynamicResource TextPrimary}" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="Skills" FontSize="24" FontWeight="Bold"
-                               Foreground="{DynamicResource TextPrimary}" />
-                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}">
-                        <Run Text="{Binding TotalCount}" />
-                        <Run Text=" skills available — select one to view details" />
-                    </TextBlock>
-                </StackPanel>
-            </DockPanel>
+    <!-- Phase 153 - Skills as a card gallery; the selected skill opens in the side drawer. -->
+    <ctrl:GalleryView Title="Skills" Subtitle="{Binding Subtitle}"
+                      SearchText="{Binding SearchText, Mode=TwoWay}" SearchPlaceholder="Search skills…"
+                      Chips="{Binding Chips}" ChipCommand="{Binding SelectChipCommand}"
+                      Items="{Binding FilteredSkills}" Paging="{Binding Paging}" IsEmpty="{Binding IsEmpty}"
+                      EmptyText="No skills match" RefreshCommand="{Binding RefreshCommand}"
+                      IsDrawerOpen="{Binding IsDrawerOpen}" CloseDrawerCommand="{Binding CloseDrawerCommand}"
+                      DrawerWidth="{Binding DrawerWidth}"
+                      DrawerTitle="{Binding SelectedSkill.Name}" DrawerSubtitle="{Binding SelectedSkill.Trigger}"
+                      DrawerIcon="{x:Static ui:IconNames.Knowledge}">
 
-            <TextBox Text="{Binding SearchText}"
-                     PlaceholderText="Search skills..."
-                     CornerRadius="8"
-                     Padding="12,8" />
-        </StackPanel>
+        <ctrl:GalleryView.HeaderActions>
+            <Button Classes="gpri" Content="+ New skill" Command="{Binding NewSkillCommand}" IsVisible="{Binding IsAdmin}" />
+        </ctrl:GalleryView.HeaderActions>
 
-        <!-- Master-detail -->
-        <Grid Margin="32,12,32,24" ColumnDefinitions="300,12,*">
-            <!-- List -->
-            <ScrollViewer Grid.Column="0">
-                <ItemsControl ItemsSource="{Binding FilteredSkills}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="vm:SkillItemViewModel">
-                            <Button Command="{Binding $parent[ItemsControl].((vm:SkillsViewModel)DataContext).SelectSkillCommand}"
-                                    CommandParameter="{Binding}"
-                                    HorizontalAlignment="Stretch"
-                                    HorizontalContentAlignment="Stretch"
-                                    Padding="0" Margin="0,2"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Cursor="Hand">
-                                <Border Padding="12,8"
-                                        CornerRadius="8"
-                                        Background="{DynamicResource SurfaceCard}"
-                                        BorderBrush="{DynamicResource SurfaceBorder}"
-                                        BorderThickness="1">
-                                    <StackPanel Spacing="4">
-                                        <DockPanel>
-                                            <Border DockPanel.Dock="Right"
-                                                    Padding="5,2" CornerRadius="4"
-                                                    Background="{DynamicResource BrandPrimary}"
-                                                    IsVisible="{Binding Trigger, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
-                                                <TextBlock Text="{Binding Trigger}"
-                                                           FontSize="10" Foreground="White" FontWeight="SemiBold" />
-                                            </Border>
-                                            <TextBlock Text="{Binding Name}"
-                                                       FontSize="13"
-                                                       FontWeight="SemiBold"
-                                                       Foreground="{DynamicResource BrandPrimary}" />
-                                        </DockPanel>
-                                        <TextBlock Text="{Binding Description}"
-                                                   FontSize="11"
-                                                   TextTrimming="CharacterEllipsis"
-                                                   MaxLines="2"
-                                                   Foreground="{DynamicResource TextSecondary}" />
-                                        <StackPanel Orientation="Horizontal" Spacing="10">
-                                            <TextBlock FontSize="10" Foreground="{DynamicResource TextMuted}">
-                                                <Run Text="{Binding AgentCount}" />
-                                                <Run Text=" agents" />
-                                            </TextBlock>
-                                            <TextBlock FontSize="10" Foreground="{DynamicResource TextMuted}">
-                                                <Run Text="{Binding ToolCount}" />
-                                                <Run Text=" tools" />
-                                            </TextBlock>
-                                        </StackPanel>
-                                    </StackPanel>
-                                </Border>
-                            </Button>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-            </ScrollViewer>
-
-            <!-- Detail pane -->
-            <Grid Grid.Column="2">
-
-                <!-- Empty state -->
-                <Border CornerRadius="10"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}"
-                        BorderThickness="1" Padding="20,16"
-                        IsVisible="{Binding !SelectedSkill}">
-                    <TextBlock Text="Select a skill to view its details"
-                               FontSize="14" Foreground="{DynamicResource TextMuted}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-
-                <!-- Detail / Edit pane -->
-                <Border CornerRadius="10"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}"
-                        BorderThickness="1" Padding="20,16"
-                        IsVisible="{Binding !!SelectedSkill}">
-                    <Panel>
-
-                        <!-- Read view -->
-                        <DockPanel IsVisible="{Binding !IsEditing}">
-                            <StackPanel DockPanel.Dock="Top" Orientation="Horizontal"
-                                        HorizontalAlignment="Right" Spacing="6" Margin="0,0,0,12">
-                                <Button Content="Revert"
-                                        Command="{Binding RevertSkillCommand}"
-                                        IsVisible="{Binding SelectedSkill.IsUserAuthored}"
-                                        Padding="10,5" CornerRadius="6" FontSize="12"
-                                        Background="Transparent"
-                                        Foreground="{DynamicResource TextSecondary}" />
-                                <Button Content="Delete"
-                                        Command="{Binding DeleteSkillCommand}"
-                                        IsVisible="{Binding SelectedSkill.IsUserAuthored}"
-                                        Padding="10,5" CornerRadius="6" FontSize="12"
-                                        Background="Transparent"
-                                        Foreground="{DynamicResource StatusFail}" />
-                                <Button Content="Edit"
-                                        Command="{Binding EditSkillCommand}"
-                                        IsVisible="{Binding CanEdit}"
-                                        Padding="10,5" CornerRadius="6" FontSize="12"
-                                        Background="{DynamicResource BrandPrimary}"
-                                        Foreground="White" />
+        <ctrl:GalleryView.CardTemplate>
+            <DataTemplate DataType="vm:SkillItemViewModel">
+                <Button Classes="gcard"
+                        Command="{Binding $parent[ctrl:GalleryView].((vm:SkillsViewModel)DataContext).SelectSkillCommand}"
+                        CommandParameter="{Binding}">
+                    <StackPanel Spacing="8">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Classes="gtile" Margin="0,0,12,0">
+                                <ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Knowledge}" Size="17"
+                                                  Foreground="{DynamicResource BrandPrimary}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{Binding Trigger}" FontSize="11" FontFamily="Consolas,Menlo,monospace"
+                                           Foreground="{DynamicResource TextMuted}"
+                                           IsVisible="{Binding Trigger, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
                             </StackPanel>
-                            <ScrollViewer>
-                                <ContentControl Content="{Binding SelectedSkill}">
-                                    <ContentControl.ContentTemplate>
-                                        <DataTemplate DataType="vm:SkillItemViewModel">
-                                            <ctrl:SafeMarkdownPresenter Markdown="{Binding Markdown}" />
-                                        </DataTemplate>
-                                    </ContentControl.ContentTemplate>
-                                </ContentControl>
-                            </ScrollViewer>
                         </DockPanel>
+                        <TextBlock Text="{Binding Description}" FontSize="12" LineHeight="18" MaxLines="2"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Border Classes="gmeta"><TextBlock Text="{Binding AgentCount, StringFormat='{}{0} agents'}" /></Border>
+                            <Border Classes="gmeta"><TextBlock Text="{Binding ToolCount, StringFormat='{}{0} tools'}" /></Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+            </DataTemplate>
+        </ctrl:GalleryView.CardTemplate>
 
-                        <!-- Edit view -->
-                        <ScrollViewer IsVisible="{Binding IsEditing}">
-                            <StackPanel Spacing="14" MaxWidth="680">
-                                <StackPanel Spacing="4">
-                                    <TextBlock FontSize="18" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimary}"
-                                               Text="New Skill"
-                                               IsVisible="{Binding EditingSlug, Converter={x:Static StringConverters.IsNullOrEmpty}}" />
-                                    <TextBlock FontSize="18" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimary}"
-                                               Text="Edit Skill"
-                                               IsVisible="{Binding EditingSlug, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                    <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}"
-                                               Text="Saves as your override — original unchanged. Use Revert to restore."
-                                               IsVisible="{Binding EditingSlug, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
+        <ctrl:GalleryView.DrawerBody>
+            <Panel>
+                <!-- Read view -->
+                <ContentControl Content="{Binding SelectedSkill}" IsVisible="{Binding !IsEditing}">
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate DataType="vm:SkillItemViewModel">
+                            <ctrl:SafeMarkdownPresenter Markdown="{Binding Markdown}" />
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
 
-                                <Border IsVisible="{Binding ActiveEditor.ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                        Background="#332d1b1b" BorderBrush="#c94a4a"
-                                        BorderThickness="1" CornerRadius="6" Padding="12,8">
-                                    <TextBlock Text="{Binding ActiveEditor.ValidationError}"
-                                               FontSize="12" Foreground="#ff8080" TextWrapping="Wrap" />
-                                </Border>
+                <!-- Edit view -->
+                <StackPanel Spacing="14" IsVisible="{Binding IsEditing}">
+                    <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap"
+                               Text="Saves as your override - the original is unchanged. Use Revert to restore it."
+                               IsVisible="{Binding EditingSlug, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Border IsVisible="{Binding ActiveEditor.ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Background="#332d1b1b" BorderBrush="#c94a4a" BorderThickness="1" CornerRadius="6" Padding="12,8">
+                        <TextBlock Text="{Binding ActiveEditor.ValidationError}" FontSize="12" Foreground="#ff8080" TextWrapping="Wrap" />
+                    </Border>
+                    <StackPanel Spacing="4">
+                        <DockPanel>
+                            <TextBlock DockPanel.Dock="Right" FontSize="11" Foreground="{DynamicResource TextMuted}"
+                                       Text="{Binding ActiveEditor.WordCount, StringFormat='{}{0} words'}" />
+                            <TextBlock Text="Source (YAML frontmatter + Markdown body)" FontSize="12" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextSecondary}" />
+                        </DockPanel>
+                        <TextBox Text="{Binding ActiveEditor.Source, Mode=TwoWay}" AcceptsReturn="True" MinHeight="380"
+                                 CornerRadius="6" Padding="10,8" FontFamily="Consolas,Menlo,monospace" FontSize="12" />
+                    </StackPanel>
+                    <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Background="#332d1b1b" BorderBrush="#c94a4a" BorderThickness="1" CornerRadius="6" Padding="12,8">
+                        <TextBlock Text="{Binding ErrorMessage}" FontSize="12" Foreground="#ff8080" TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+            </Panel>
+        </ctrl:GalleryView.DrawerBody>
 
-                                <StackPanel Spacing="4">
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right" FontSize="11"
-                                                   Foreground="{DynamicResource TextMuted}"
-                                                   Text="{Binding ActiveEditor.WordCount, StringFormat='{}{0} words'}" />
-                                        <TextBlock Text="Source (YAML frontmatter + Markdown body)"
-                                                   FontSize="12" FontWeight="SemiBold"
-                                                   Foreground="{DynamicResource TextSecondary}" />
-                                    </DockPanel>
-                                    <TextBox Text="{Binding ActiveEditor.Source, Mode=TwoWay}"
-                                             AcceptsReturn="True" MinHeight="380"
-                                             CornerRadius="6" Padding="10,8"
-                                             FontFamily="Consolas,Menlo,monospace" FontSize="12" />
-                                </StackPanel>
-
-                                <Border IsVisible="{Binding ErrorMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                        Background="#332d1b1b" BorderBrush="#c94a4a"
-                                        BorderThickness="1" CornerRadius="6" Padding="12,8">
-                                    <TextBlock Text="{Binding ErrorMessage}"
-                                               FontSize="12" Foreground="#ff8080" TextWrapping="Wrap" />
-                                </Border>
-
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Button Content="Save"
-                                            Command="{Binding ActiveEditor.SaveCommand}"
-                                            IsEnabled="{Binding ActiveEditor.ValidationError, Converter={x:Static ObjectConverters.IsNull}}"
-                                            Padding="16,8" CornerRadius="6"
-                                            Background="{DynamicResource BrandPrimary}"
-                                            Foreground="White" />
-                                    <Button Content="Cancel"
-                                            Command="{Binding ActiveEditor.CancelCommand}"
-                                            Padding="16,8" CornerRadius="6"
-                                            Background="Transparent"
-                                            Foreground="{DynamicResource TextSecondary}" />
-                                </StackPanel>
-                            </StackPanel>
-                        </ScrollViewer>
-
-                    </Panel>
-                </Border>
-            </Grid>
-        </Grid>
-    </DockPanel>
+        <ctrl:GalleryView.DrawerFooter>
+            <Panel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsEditing}">
+                    <Button Classes="gpri" Content="Edit" Command="{Binding EditSkillCommand}" IsVisible="{Binding CanEdit}" />
+                    <Button Classes="gsec" Content="Revert to original" Command="{Binding RevertSkillCommand}"
+                            IsVisible="{Binding SelectedSkill.IsUserAuthored}" />
+                    <Button Classes="gdanger" Content="Delete" Command="{Binding DeleteSkillCommand}"
+                            IsVisible="{Binding SelectedSkill.IsUserAuthored}" />
+                    <TextBlock Text="Managed by your admin" FontSize="12" VerticalAlignment="Center"
+                               Foreground="{DynamicResource TextMuted}"
+                               IsVisible="{Binding !CanEdit}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditing}">
+                    <Button Classes="gpri" Content="Save" Command="{Binding ActiveEditor.SaveCommand}"
+                            IsEnabled="{Binding ActiveEditor.ValidationError, Converter={x:Static ObjectConverters.IsNull}}" />
+                    <Button Classes="gsec" Content="Cancel" Command="{Binding ActiveEditor.CancelCommand}" />
+                </StackPanel>
+            </Panel>
+        </ctrl:GalleryView.DrawerFooter>
+    </ctrl:GalleryView>
 </UserControl>
