@@ -3,6 +3,7 @@
 @using Sovrant.Web.Components.Shared
 @using Sovrant.Web.Services
 @using Markdig
+@using Sovrant.Api.Ui
 @inject WebSessionService Session
 
 @if (_editing is not null)
@@ -17,74 +18,77 @@
 }
 else
 {
-    <MasterDetailLayout TItem="TemplateItem"
-                        Title="Document Templates"
-                        ItemCount="@_filtered.Count"
-                        Items="@_filtered"
-                        SelectedItem="@_selected"
-                        EmptyMessage="No user document templates. Click + New to create one."
-                        OnRefresh="Reload"
-                        OnItemSelected="@(t => { _selected = t; return Task.CompletedTask; })"
-                        OnSearch="Search">
+    <Gallery TItem="TemplateItem"
+             Title="Document Templates" Noun="document template"
+             Items="@_all"
+             SearchText="@(t => $"{t.Name} {t.Description} {t.Industry}")"
+             SortKey="@(t => t.Name)"
+             CategoryOf="@(t => string.IsNullOrEmpty(t.Industry) ? null : t.Industry)"
+             OnRefresh="Reload"
+             EmptyMessage="No user document templates yet. Use New template to add one."
+             DrawerTitle="@(t => t.Name)"
+             DrawerSubtitle="@(t => t.Slug)"
+             DrawerSubtitleIsCode="true"
+             DrawerIcon="@(_ => IconNames.File)"
+             DrawerWide="true">
         <HeaderActions>
+            <a class="btn-outline ph-btn" href="/documents">Built-in templates</a>
             @if (Session.IsAdmin)
             {
-                <button class="btn-outline btn-sm" @onclick="StartNew">+ New</button>
+                <button class="btn-primary ph-btn" type="button" @onclick="StartNew"><SovrantIcon Name="@IconNames.Add" StrokeWidth="2.4" />New template</button>
             }
         </HeaderActions>
-        <ItemTemplate>
-            <div class="item-title">
-                @context.Name
+        <CardTemplate>
+            <div class="gtop">
+                <span class="gic"><SovrantIcon Name="@IconNames.File" StrokeWidth="2" /></span>
+                <div class="gtt">
+                    <div class="gnm">@context.Name</div>
+                    <div class="gsub plain">@context.Industry</div>
+                </div>
                 <span class="tier-badge tier-@(context.Tier.ToString().ToLowerInvariant())">@context.Tier.ToString().ToLowerInvariant()</span>
             </div>
-            <div class="item-subtitle">@context.Industry &middot; @context.DefaultFormat</div>
-        </ItemTemplate>
-        <FooterTemplate>
-            <a class="btn-outline btn-sm" href="/documents">Built-in templates</a>
-        </FooterTemplate>
-        <DetailTemplate>
-            <div class="detail-content">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-                    <h2 style="margin:0;">@context.Name</h2>
-                    @if (Session.IsAdmin)
-                    {
-                        <div style="display:flex;gap:8px;">
-                            <button class="btn-outline btn-sm" @onclick="@(() => StartEdit(context, false))">Edit</button>
-                            <button class="btn-outline btn-sm" @onclick="@(() => StartDuplicate(context))">Duplicate</button>
-                            @if (!string.IsNullOrEmpty(context.SourcePath))
-                            {
-                                <button class="btn-outline btn-sm" style="color:var(--color-danger,#ef4444);" @onclick="@(() => DeleteAsync(context))">Delete</button>
-                            }
-                        </div>
-                    }
+            <div class="gdesc">@context.Description</div>
+            <div class="gmeta"><span class="gm">@context.DefaultFormat</span></div>
+        </CardTemplate>
+        <DrawerBody>
+            @if (!string.IsNullOrEmpty(context.Description))
+            {
+                <p class="lead">@context.Description</p>
+            }
+            @if (!string.IsNullOrEmpty(context.Body))
+            {
+                <div>
+                    <h5>Body</h5>
+                    <div class="message-markdown">@((MarkupString)Markdown.ToHtml(context.Body, _pipeline))</div>
                 </div>
-                <div class="detail-meta">
-                    <span><code>@context.Slug</code></span>
-                    <span>@context.Industry</span>
-                    <span>Default: @context.DefaultFormat</span>
-                </div>
-                @if (!string.IsNullOrEmpty(context.Description))
-                {
-                    <p class="text-secondary">@context.Description</p>
-                }
-                @if (!string.IsNullOrEmpty(context.Body))
-                {
-                    <h3>Body</h3>
-                    <div class="message-markdown">
-                        @((MarkupString)Markdown.ToHtml(context.Body, _pipeline))
-                    </div>
-                }
+            }
+            <div>
+                <h5>Details</h5>
+                <dl class="gdkv"><dt>Industry</dt><dd>@context.Industry</dd><dt>Default format</dt><dd>@context.DefaultFormat</dd></dl>
             </div>
-        </DetailTemplate>
-    </MasterDetailLayout>
+        </DrawerBody>
+        <DrawerFooter>
+            @if (Session.IsAdmin)
+            {
+                <button class="btn-primary ph-btn" type="button" @onclick="@(() => StartEdit(context, false))">Edit</button>
+                <button class="btn-outline" type="button" @onclick="@(() => StartDuplicate(context))">Copy as new</button>
+                @if (!string.IsNullOrEmpty(context.SourcePath))
+                {
+                    <button class="btn-outline" type="button" style="color:var(--status-fail);" @onclick="@(() => DeleteAsync(context))">Delete</button>
+                }
+            }
+            else
+            {
+                <span class="note">Managed by your admin</span>
+            }
+        </DrawerFooter>
+    </Gallery>
 }
 
 @code {
     [Inject] private UserDocumentTemplateRegistry Registry { get; set; } = default!;
 
     private List<TemplateItem> _all = [];
-    private List<TemplateItem> _filtered = [];
-    private TemplateItem? _selected;
     private EditorState? _editing;
 
     private static readonly MarkdownPipeline _pipeline = new MarkdownPipelineBuilder()
@@ -119,18 +123,6 @@ else
                 Tier = t.Tier,
                 SourcePath = t.SourcePath,
             }).ToList();
-        _filtered = _all;
-    }
-
-    private void Search(string text)
-    {
-        _filtered = string.IsNullOrWhiteSpace(text)
-            ? _all
-            : _all.Where(t =>
-                t.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                t.Description.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                t.Industry.Contains(text, StringComparison.OrdinalIgnoreCase)
-            ).ToList();
     }
 
     private void StartNew()
@@ -173,7 +165,6 @@ else
     {
         if (!Session.IsAdmin) return Task.CompletedTask;
         Registry.DeleteGlobal(item.Slug);
-        if (_selected == item) _selected = null;
         Reload();
         return Task.CompletedTask;
     }

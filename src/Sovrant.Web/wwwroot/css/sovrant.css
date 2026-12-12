@@ -4797,3 +4797,20 @@ h1:focus, h1[tabindex="-1"]:focus { outline: none; }
 .gdbody .message-markdown h2 { font-size: 14px; margin: 14px 0 6px; }
 .gdbody .message-markdown h3, .gdbody .message-markdown h4 { font-size: 13px; margin: 12px 0 5px; }
 .ph-btn.btn-primary { width: auto; padding: 0 14px; }
+
+/* Drawer content helpers (Phase 153): compact table, required marker, collapsible raw block. */
+.gdtbl { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.gdtbl th { text-align: left; font-size: 10.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); padding: 6px 8px 6px 0; border-bottom: 1px solid var(--surface-border); }
+.gdtbl td { padding: 8px 8px 8px 0; border-top: 1px solid var(--surface-border); vertical-align: top; color: var(--text-secondary); }
+.gdtbl td:first-child { white-space: nowrap; color: var(--text-primary); }
+.gdreq { color: var(--status-fail); margin-left: 2px; }
+.gdraw summary { cursor: pointer; font-size: 12.5px; color: var(--text-secondary); }
+.gdraw[open] summary { margin-bottom: 8px; }
+.gdraw .schema-block { max-height: 260px; overflow: auto; }
+.ph-btn.btn-outline { height: 34px; display: inline-flex; align-items: center; text-decoration: none; padding: 0 14px; font-size: 12.5px; }
+
+/* Drawer body: children keep their own height (a Monaco editor or PDF frame must not shrink to nothing). */
+.gdbody > * { flex-shrink: 0; }
+.gdbody a.btn-outline, .gdfoot a.btn-outline { text-decoration: none; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; font-size: 12.5px; font-weight: 500; color: var(--text-primary); border-radius: 8px; }
+.gdbody .gmeta { gap: 8px; }
+.gdbody .monaco-editor-container { width: 100%; height: 100% !important; }

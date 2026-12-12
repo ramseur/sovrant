@@ -3,48 +3,53 @@
 @using Markdig
 @using System.Text.Json
 
-<MasterDetailLayout TItem="ToolItem"
-                    Title="Tools"
-                    ItemCount="@_filtered.Count"
-                    Items="@_filtered"
-                    SelectedItem="@_selected"
-                    EmptyMessage="No tools registered."
-                    OnRefresh="Load"
-                    OnItemSelected="@(t => { _selected = t; return Task.CompletedTask; })"
-                    OnSearch="Search">
-    <FooterTemplate>
-        <a class="btn-outline btn-sm" href="/tools/templates">User templates →</a>
-    </FooterTemplate>
-    <ItemTemplate>
-        <div class="item-title">@context.Name</div>
-        <div class="item-subtitle">@Truncate(context.Description, 60)</div>
-    </ItemTemplate>
-    <DetailTemplate>
-        <div class="detail-content">
-            <h2>@context.Name</h2>
-            @if (!string.IsNullOrEmpty(context.Description))
+<Gallery TItem="ToolItem"
+         Title="Tools" Noun="tool"
+         Items="@_all"
+         SearchText="@(t => $"{t.Name} {t.Description}")"
+         SortKey="@(t => t.Name)"
+         OnRefresh="Load"
+         EmptyMessage="No tools registered."
+         DrawerTitle="@(t => t.Name)"
+         DrawerSubtitle="@(t => Plural(t.Parameters.Count, "parameter"))"
+         DrawerIcon="@(_ => IconNames.Tool)"
+         DrawerWide="true">
+    <HeaderActions>
+        <a class="btn-outline ph-btn" href="/tools/templates">User templates →</a>
+    </HeaderActions>
+    <CardTemplate>
+        <div class="gtop">
+            <span class="gic c-mut"><SovrantIcon Name="@IconNames.Tool" StrokeWidth="2" /></span>
+            <div class="gtt">
+                <div class="gnm">@context.Name</div>
+                <div class="gsub plain">@Plural(context.Parameters.Count, "parameter")</div>
+            </div>
+        </div>
+        <div class="gdesc">@context.Description</div>
+        <div class="gmeta">
+            @if (context.Parameters.Count(p => p.Required) is var req and > 0)
             {
-                <p class="text-secondary">@context.Description</p>
+                <span class="gm">@req required</span>
             }
-            <h3>Parameters</h3>
+        </div>
+    </CardTemplate>
+    <DrawerBody>
+        @if (!string.IsNullOrEmpty(context.Description))
+        {
+            <p class="lead">@context.Description</p>
+        }
+        <div>
+            <h5>Parameters</h5>
             @if (context.Parameters.Count > 0)
             {
-                <table class="provider-table sortable-table">
-                    <thead>
-                        <tr>
-                            <th class="sortable" @onclick='() => SortBy("name")'>Name @SortIcon("name")</th>
-                            <th class="sortable" @onclick='() => SortBy("type")'>Type @SortIcon("type")</th>
-                            <th class="sortable" @onclick='() => SortBy("required")'>Required @SortIcon("required")</th>
-                            <th>Description</th>
-                        </tr>
-                    </thead>
+                <table class="gdtbl">
+                    <thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead>
                     <tbody>
-                        @foreach (var p in SortedParams(context.Parameters))
+                        @foreach (var p in context.Parameters.OrderByDescending(p => p.Required).ThenBy(p => p.Name, StringComparer.OrdinalIgnoreCase))
                         {
                             <tr>
-                                <td><code>@p.Name</code></td>
+                                <td><code>@p.Name</code>@if (p.Required) { <span class="gdreq" title="Required">*</span> }</td>
                                 <td>@p.Type</td>
-                                <td>@(p.Required ? "Yes" : "")</td>
                                 <td>@p.Description</td>
                             </tr>
                         }
@@ -55,48 +60,26 @@
             {
                 <p class="text-muted">No parameters.</p>
             }
-            <h3>Raw Schema</h3>
-            <pre class="schema-block">@context.SchemaJson</pre>
         </div>
-    </DetailTemplate>
-</MasterDetailLayout>
+        <details class="gdraw">
+            <summary>Raw schema</summary>
+            <pre class="schema-block">@context.SchemaJson</pre>
+        </details>
+        <div>
+            <h5>Details</h5>
+            <dl class="gdkv"><dt>Kind</dt><dd>Tool</dd><dt>Source</dt><dd>Built in to Sovrant</dd></dl>
+        </div>
+    </DrawerBody>
+    <DrawerFooter>
+        <span class="note">Tools are fixed runtime capabilities; agents and skills decide when to use them.</span>
+    </DrawerFooter>
+</Gallery>
 
 @code {
     [Inject] private IToolRegistry ToolRegistry { get; set; } = default!;
 
     private List<ToolItem> _all = [];
-    private List<ToolItem> _filtered = [];
-    private ToolItem? _selected;
-    private string _sortKey = "name";
-    private bool _sortDesc;
-
-    private void SortBy(string key)
-    {
-        if (_sortKey == key) _sortDesc = !_sortDesc;
-        else { _sortKey = key; _sortDesc = false; }
-    }
-
-    private RenderFragment SortIcon(string key) => builder =>
-    {
-        if (_sortKey != key)
-            return;
-        builder.OpenComponent<SovrantIcon>(0);
-        builder.AddAttribute(1, nameof(SovrantIcon.Name), _sortDesc ? IconNames.SortDescending : IconNames.SortAscending);
-        builder.AddAttribute(2, nameof(SovrantIcon.Size), (int?)12);
-        builder.AddAttribute(3, nameof(SovrantIcon.Class), "icon-inline");
-        builder.CloseComponent();
-    };
-
-    private IEnumerable<ParamInfo> SortedParams(IEnumerable<ParamInfo> input)
-    {
-        IEnumerable<ParamInfo> sorted = _sortKey switch
-        {
-            "type" => input.OrderBy(p => p.Type, StringComparer.OrdinalIgnoreCase),
-            "required" => input.OrderBy(p => p.Required ? 0 : 1),
-            _ => input.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase),
-        };
-        return _sortDesc ? sorted.Reverse() : sorted;
-    }
+    private static string Plural(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 
     protected override void OnInitialized() => Load();
 
@@ -113,18 +96,6 @@
                     : "{}",
                 Parameters = ParseParameters(t.InputSchema),
             }).ToList();
-        _filtered = _all;
-        _selected = null;
-    }
-
-    private void Search(string text)
-    {
-        _filtered = string.IsNullOrWhiteSpace(text)
-            ? _all
-            : _all.Where(t =>
-                t.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                t.Description.Contains(text, StringComparison.OrdinalIgnoreCase)
-            ).ToList();
     }
 
     private static List<ParamInfo> ParseParameters(JsonElement schema)
@@ -146,9 +117,6 @@
         }
         return list;
     }
-
-    private static string Truncate(string s, int max)
-        => s.Length <= max ? s : string.Concat(s.AsSpan(0, max), "...");
 
     private sealed class ToolItem
     {

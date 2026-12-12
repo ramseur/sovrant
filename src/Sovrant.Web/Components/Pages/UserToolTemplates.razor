@@ -1,59 +1,54 @@
 @page "/tools/templates"
 @using Sovrant.Tools.Templates
 @using Markdig
+@using Sovrant.Api.Ui
 
-<MasterDetailLayout TItem="TemplateItem"
-                    Title="Tool Templates"
-                    ItemCount="@_filtered.Count"
-                    Items="@_filtered"
-                    SelectedItem="@_selected"
-                    EmptyMessage="No tool templates found."
-                    OnRefresh="Reload"
-                    OnItemSelected="@(t => { _selected = t; return Task.CompletedTask; })"
-                    OnSearch="Search">
-    <ItemTemplate>
-        <div class="item-title">
-            @context.Name
+<Gallery TItem="TemplateItem"
+         Title="Tool Templates" Noun="tool template"
+         Items="@_all"
+         SearchText="@(t => $"{t.Name} {t.Description} {t.Category}")"
+         SortKey="@(t => t.Name)"
+         CategoryOf="@(t => string.IsNullOrEmpty(t.Category) ? null : t.Category)"
+         OnRefresh="Reload"
+         EmptyMessage="No tool templates found."
+         DrawerTitle="@(t => t.Name)"
+         DrawerSubtitle="@(t => t.Slug)"
+         DrawerSubtitleIsCode="true"
+         DrawerIcon="@(_ => IconNames.Tool)"
+         DrawerWide="true">
+    <HeaderActions>
+        <a class="btn-outline ph-btn" href="/tools">Built-in tools</a>
+    </HeaderActions>
+    <CardTemplate>
+        <div class="gtop">
+            <span class="gic"><SovrantIcon Name="@IconNames.Tool" StrokeWidth="2" /></span>
+            <div class="gtt">
+                <div class="gnm">@context.Name</div>
+                <div class="gsub plain">@(string.IsNullOrEmpty(context.Category) ? "Uncategorised" : context.Category)</div>
+            </div>
             <span class="tier-badge tier-@(context.Tier.ToString().ToLowerInvariant())">@context.Tier.ToString().ToLowerInvariant()</span>
         </div>
-        <div class="item-subtitle">@(string.IsNullOrEmpty(context.Category) ? "uncategorized" : context.Category)</div>
-    </ItemTemplate>
-    <FooterTemplate>
-        <a class="btn-outline btn-sm" href="/tools">Built-in tools</a>
-    </FooterTemplate>
-    <DetailTemplate>
-        <div class="detail-content">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-                <h2 style="margin:0;">@context.Name</h2>
+        <div class="gdesc">@context.Description</div>
+    </CardTemplate>
+    <DrawerBody>
+        @if (!string.IsNullOrEmpty(context.Description))
+        {
+            <p class="lead">@context.Description</p>
+        }
+        @if (!string.IsNullOrEmpty(context.Body))
+        {
+            <div>
+                <h5>Guide</h5>
+                <div class="message-markdown">@((MarkupString)Markdown.ToHtml(context.Body, _pipeline))</div>
             </div>
-            <div class="detail-meta">
-                <span><code>@context.Slug</code></span>
-                @if (!string.IsNullOrEmpty(context.Category))
-                {
-                    <span>@context.Category</span>
-                }
-            </div>
-            @if (!string.IsNullOrEmpty(context.Description))
-            {
-                <p class="text-secondary">@context.Description</p>
-            }
-            @if (!string.IsNullOrEmpty(context.Body))
-            {
-                <h3>Guide</h3>
-                <div class="message-markdown">
-                    @((MarkupString)Markdown.ToHtml(context.Body, _pipeline))
-                </div>
-            }
-        </div>
-    </DetailTemplate>
-</MasterDetailLayout>
+        }
+    </DrawerBody>
+</Gallery>
 
 @code {
     [Inject] private UserToolTemplateRegistry Registry { get; set; } = default!;
 
     private List<TemplateItem> _all = [];
-    private List<TemplateItem> _filtered = [];
-    private TemplateItem? _selected;
 
     private static readonly MarkdownPipeline _pipeline = new MarkdownPipelineBuilder()
         .UseAdvancedExtensions().Build();
@@ -73,19 +68,6 @@
                 Body = t.Body,
                 Tier = t.Tier,
             }).ToList();
-        _filtered = _all;
-        _selected = null;
-    }
-
-    private void Search(string text)
-    {
-        _filtered = string.IsNullOrWhiteSpace(text)
-            ? _all
-            : _all.Where(t =>
-                t.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                t.Description.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                t.Category.Contains(text, StringComparison.OrdinalIgnoreCase)
-            ).ToList();
     }
 
     private sealed class TemplateItem

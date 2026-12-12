@@ -108,6 +108,9 @@
     [Parameter] public string EmptyMessage { get; set; } = "Nothing here yet.";
     [Parameter] public EventCallback OnRefresh { get; set; }
 
+    /// <summary>Raised when a card is opened, before the drawer shows, so the page can reset any per-item state.</summary>
+    [Parameter] public EventCallback<TItem> OnSelected { get; set; }
+
     private string Query
     {
         get => _query;
@@ -166,13 +169,15 @@
         Recompute(keepPage: false);
     }
 
-    private void Select(TItem item) => _selected = item;
+    private async Task Select(TItem item)
+    {
+        _selected = item;
+        if (OnSelected.HasDelegate)
+            await OnSelected.InvokeAsync(item);
+    }
 
     private void CloseDrawer() => _selected = default;
 
-    private void OnCardKey(KeyboardEventArgs e, TItem item)
-    {
-        if (e.Key is "Enter" or " ")
-            Select(item);
-    }
+    private Task OnCardKey(KeyboardEventArgs e, TItem item) =>
+        e.Key is "Enter" or " " ? Select(item) : Task.CompletedTask;
 }

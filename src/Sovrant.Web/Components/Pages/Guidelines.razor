@@ -2,6 +2,7 @@
 @using Sovrant.Runtime.Knowledge
 @using Sovrant.Web.Components.Shared
 @using Markdig
+@using Sovrant.Api.Ui
 
 @if (_editing is not null)
 {
@@ -15,54 +16,50 @@
 }
 else
 {
-    <MasterDetailLayout TItem="GuidelineItem"
-                        Title="Code Templates"
-                        ItemCount="@_items.Count"
-                        Items="@_items"
-                        SelectedItem="@_selected"
-                        EmptyMessage="No language guidelines found."
-                        OnRefresh="@(async () => await LoadAsync())"
-                        OnItemSelected="@(async item => { _selected = item; await Task.CompletedTask; })"
-                        OnSearch="Search">
-        <ItemTemplate>
-            <div class="item-title">
-                @context.Name
+    <Gallery TItem="GuidelineItem"
+             Title="Code Templates" Noun="code template"
+             Items="@_all"
+             SearchText="@(g => $"{g.Name} {g.Description}")"
+             SortKey="@(g => g.Name)"
+             CategoryOf="@(g => g.HasUserOverride ? "Customised" : "Built-in")"
+             OnRefresh="@(async () => await LoadAsync())"
+             EmptyMessage="No language guidelines found."
+             DrawerTitle="@(g => g.Name)"
+             DrawerIcon="@(_ => IconNames.File)"
+             DrawerWide="true">
+        <CardTemplate>
+            <div class="gtop">
+                <span class="gic"><SovrantIcon Name="@IconNames.File" StrokeWidth="2" /></span>
+                <div class="gtt"><div class="gnm">@context.Name</div></div>
                 @if (context.HasUserOverride)
                 {
-                    <span class="tier-badge tier-user" title="User override">user</span>
+                    <span class="tier-badge tier-user" title="Your override of the built-in">customised</span>
                 }
             </div>
-            <div class="item-subtitle">@context.Description</div>
-        </ItemTemplate>
-        <DetailTemplate>
-            <div class="detail-content">
-                <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
-                    <h2 style="margin:0;">@context.Name</h2>
-                    <div style="display:flex;gap:8px;">
-                        @if (context.HasUserOverride)
-                        {
-                            <button class="btn-outline btn-sm" @onclick="@(() => RevertAsync(context))">Revert to built-in</button>
-                        }
-                        <button class="btn-primary btn-sm" @onclick="@(() => EditAsync(context))">Edit</button>
-                    </div>
-                </div>
-                <p class="text-secondary" style="margin:8px 0 16px;">@context.Description</p>
-                <div class="message-markdown">
-                    @((MarkupString)Markdown.ToHtml(context.Body, _pipeline))
-                </div>
+            <div class="gdesc">@context.Description</div>
+        </CardTemplate>
+        <DrawerBody>
+            <p class="lead">@context.Description</p>
+            <div>
+                <h5>Guidance</h5>
+                <div class="message-markdown">@((MarkupString)Markdown.ToHtml(context.Body, _pipeline))</div>
             </div>
-        </DetailTemplate>
-    </MasterDetailLayout>
+        </DrawerBody>
+        <DrawerFooter>
+            <button class="btn-primary ph-btn" type="button" @onclick="@(() => EditAsync(context))">Edit</button>
+            @if (context.HasUserOverride)
+            {
+                <button class="btn-outline" type="button" @onclick="@(() => RevertAsync(context))">Revert to built-in</button>
+            }
+        </DrawerFooter>
+    </Gallery>
 }
 
 @code {
     [Inject] private IKnowledgeStore KnowledgeStore { get; set; } = default!;
 
     private List<GuidelineItem> _all = [];
-    private List<GuidelineItem> _items = [];
-    private GuidelineItem? _selected;
     private EditorState? _editing;
-    private string _searchText = string.Empty;
 
     private static readonly MarkdownPipeline _pipeline = new MarkdownPipelineBuilder()
         .UseAdvancedExtensions().Build();
@@ -91,22 +88,6 @@ else
             };
         }).OrderBy(g => g.Name).ToList();
 
-        ApplySearch(_searchText);
-    }
-
-    private void Search(string text)
-    {
-        _searchText = text;
-        ApplySearch(text);
-    }
-
-    private void ApplySearch(string text)
-    {
-        _items = string.IsNullOrWhiteSpace(text)
-            ? [.. _all]
-            : _all.Where(g =>
-                g.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                g.Description.Contains(text, StringComparison.OrdinalIgnoreCase)).ToList();
     }
 
     private async Task EditAsync(GuidelineItem item)
@@ -140,14 +121,12 @@ else
             UpdatedAt: now));
 
         await LoadAsync();
-        _selected = _items.FirstOrDefault(g => g.Slug == slug);
     }
 
     private async Task RevertAsync(GuidelineItem item)
     {
         await KnowledgeStore.DeleteAsync("guidelines", item.Slug);
         await LoadAsync();
-        _selected = _items.FirstOrDefault(g => g.Slug == item.Slug);
     }
 
     private static (string Name, string Description, string Body) ExtractParts(string slug, string markdown)

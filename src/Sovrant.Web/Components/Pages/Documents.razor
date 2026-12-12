@@ -8,6 +8,7 @@
 @using Sovrant.Runtime.Knowledge
 @using Sovrant.Runtime.Workspaces
 @using Sovrant.Web.Services
+@using Sovrant.Api.Ui
 @using SovrantDocumentFormat = Sovrant.Runtime.Documents.DocumentFormat
 
 @if (_editing is not null)
@@ -26,56 +27,45 @@
 }
 else
 {
-<MasterDetailLayout TItem="TemplateItem"
-                    Title="Documents"
-                    ItemCount="@_filtered.Count"
-                    Items="@_filtered"
-                    SelectedItem="@_selected"
-                    EmptyMessage="No templates registered."
-                    OnRefresh="Load"
-                    OnItemSelected="SelectItem"
-                    OnSearch="Search">
-    <FooterTemplate>
-        <a class="btn-outline btn-sm" href="/documents/templates">User templates →</a>
-    </FooterTemplate>
-    <ItemTemplate>
-        <div class="item-title">@context.Name</div>
-        <div class="item-subtitle">@context.Industry &middot; @FormatName(context.DefaultFormat)</div>
-    </ItemTemplate>
-    <DetailTemplate>
-        <div class="detail-content">
-            <div style="display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:4px;">
-                <h2 style="margin:0;">@context.Name</h2>
-                @if (Session.IsAdmin)
-                {
-                    <div style="display:flex;gap:8px;">
-                        <button class="btn-outline btn-sm" @onclick="@(() => StartEditAsync(context))">Edit</button>
-                        @if (context.HasUserOverride)
-                        {
-                            <button class="btn-outline btn-sm" style="color:var(--color-danger,#ef4444);" @onclick="@(() => RevertAsync(context))">Revert</button>
-                        }
-                    </div>
-                }
+<Gallery TItem="TemplateItem"
+         Title="Documents" Noun="document template"
+         Items="@_all"
+         SearchText="@(t => $"{t.Id} {t.Name} {t.Industry} {t.Description}")"
+         SortKey="@(t => t.Name)"
+         CategoryOf="@(t => string.IsNullOrEmpty(t.Industry) ? null : t.Industry)"
+         OnRefresh="Load"
+         OnSelected="SelectItem"
+         EmptyMessage="No templates registered."
+         DrawerTitle="@(t => t.Name)"
+         DrawerSubtitle="@(t => t.Id)"
+         DrawerSubtitleIsCode="true"
+         DrawerIcon="@(_ => IconNames.File)"
+         DrawerWide="true">
+    <HeaderActions>
+        <a class="btn-outline ph-btn" href="/documents/templates">User templates →</a>
+    </HeaderActions>
+    <CardTemplate>
+        <div class="gtop">
+            <span class="gic"><SovrantIcon Name="@IconNames.File" StrokeWidth="2" /></span>
+            <div class="gtt">
+                <div class="gnm">@context.Name</div>
+                <div class="gsub plain">@context.Industry</div>
             </div>
-            <div class="detail-meta">
-                <span><code>@context.Id</code></span>
-                <span>@context.Industry</span>
-                <span>Default format: @FormatName(context.DefaultFormat)</span>
-            </div>
-            @if (!string.IsNullOrEmpty(context.Description))
+            @if (context.HasUserOverride)
             {
-                <p class="text-secondary">@context.Description</p>
+                <span class="tier-badge tier-user" title="Customised by your admin">customised</span>
             }
-
-            <!-- Primary action: chat to create -->
-            <button class="btn-primary doc-chat-btn"
-                    @onclick="() => ChatToCreate(context)"
-                    style="display:inline-flex;align-items:center;gap:8px">
-                <SovrantIcon Name="@IconNames.Chat" Size="15" />
-                Chat to create this document
-            </button>
-            <p class="text-muted text-sm" style="margin:4px 0 16px;">
-                The AI will ask for the information it needs and generate the document for you.
+        </div>
+        <div class="gdesc">@context.Description</div>
+        <div class="gmeta"><span class="gm">@FormatName(context.DefaultFormat)</span><span class="gm">@Plural(context.Fields.Count, "field")</span><span class="use">Create →</span></div>
+    </CardTemplate>
+    <DrawerBody>
+        @if (!string.IsNullOrEmpty(context.Description))
+        {
+            <p class="lead">@context.Description</p>
+        }
+            <p class="text-muted text-sm" style="margin:0;">
+                "Chat to create" lets the AI ask for the information it needs and generate the document for you.
             </p>
 
             <!-- Advanced: fill manually with JSON -->
@@ -124,7 +114,8 @@ else
                 </div>
             </details>
 
-            <h3 style="margin-top:20px;">Fields</h3>
+        <div>
+            <h5>Fields</h5>
             @if (context.Fields.Count > 0)
             {
                 <table class="provider-table">
@@ -157,8 +148,27 @@ else
                 </table>
             }
         </div>
-    </DetailTemplate>
-</MasterDetailLayout>
+        <div>
+            <h5>Details</h5>
+            <dl class="gdkv"><dt>Industry</dt><dd>@context.Industry</dd><dt>Default format</dt><dd>@FormatName(context.DefaultFormat)</dd></dl>
+        </div>
+    </DrawerBody>
+    <DrawerFooter>
+        <button class="btn-primary ph-btn" type="button" @onclick="() => ChatToCreate(context)"><SovrantIcon Name="@IconNames.Chat" StrokeWidth="2" />Chat to create</button>
+        @if (Session.IsAdmin)
+        {
+            <button class="btn-outline" type="button" @onclick="@(() => StartEditAsync(context))">Edit</button>
+            @if (context.HasUserOverride)
+            {
+                <button class="btn-outline" type="button" style="color:var(--status-fail);" @onclick="@(() => RevertAsync(context))">Revert</button>
+            }
+        }
+        else
+        {
+            <span class="note">Managed by your admin</span>
+        }
+    </DrawerFooter>
+</Gallery>
 }
 
 @code {
@@ -171,9 +181,7 @@ else
     [Inject] private WebSessionService Session { get; set; } = default!;
 
     private List<TemplateItem> _all = [];
-    private List<TemplateItem> _filtered = [];
     private TemplateItem? _selected;
-    private string _search = string.Empty;
 
     private string _jsonInput = string.Empty;
     private string _formatChoice = string.Empty;
@@ -215,7 +223,6 @@ else
                 HasUserOverride = overrideSlugs.Contains(t.Id),
             })
             .ToList();
-        ApplyFilter();
     }
 
     private async Task StartEditAsync(TemplateItem item)
@@ -293,19 +300,7 @@ else
         return Task.CompletedTask;
     }
 
-    private void Search(string text) { _search = text; ApplyFilter(); }
-
-    private void ApplyFilter()
-    {
-        _filtered = string.IsNullOrWhiteSpace(_search)
-            ? _all
-            : _all.Where(t =>
-                t.Id.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
-                t.Name.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
-                t.Industry.Contains(_search, StringComparison.OrdinalIgnoreCase) ||
-                (t.Description ?? string.Empty).Contains(_search, StringComparison.OrdinalIgnoreCase)
-            ).ToList();
-    }
+    private static string Plural(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 
     private async Task RenderAsync()
     {

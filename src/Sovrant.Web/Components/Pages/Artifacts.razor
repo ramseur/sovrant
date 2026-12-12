@@ -3,6 +3,7 @@
 @using Sovrant.Runtime.Workspaces
 @using Sovrant.Web.Services
 @using Markdig
+@using Sovrant.Api.Ui
 @using BlazorMonaco.Editor
 @implements IAsyncDisposable
 
@@ -15,46 +16,49 @@
     </div>
 }
 
-<MasterDetailLayout TItem="ArtifactItem"
-                    Title="Artifacts"
-                    ItemCount="@_filtered.Count"
-                    Items="@_filtered"
-                    SelectedItem="@_selected"
-                    EmptyMessage="No artifacts found."
-                    OnRefresh="LoadAsync"
-                    OnItemSelected="SelectItem"
-                    OnSearch="Search">
-    <ItemTemplate>
-        @if (context.IsFolder)
-        {
-            <div class="item-title" style="display:flex;align-items:center;gap:6px">
-                <SovrantIcon Name="@IconNames.Folder" Size="14" />
-                @context.FolderName
+<Gallery TItem="ArtifactItem"
+         Title="Artifacts" Noun="artifact"
+         Items="@_all"
+         SearchText="@SearchText"
+         CategoryOf="@CategoryOf"
+         OnRefresh="LoadAsync"
+         OnSelected="SelectItem"
+         EmptyMessage="No artifacts found. Files that agents create show up here."
+         DrawerTitle="@(a => a.IsFolder ? a.FolderName : a.FileName)"
+         DrawerSubtitle="@(a => a.IsFolder ? $"{a.FolderFiles!.Count} files · {a.SizeDisplay}" : $"{a.SizeDisplay} · {a.LastModified.LocalDateTime:MMM d, yyyy}")"
+         DrawerIcon="@(a => a.IsFolder ? IconNames.Folder : IconNames.File)"
+         DrawerWide="true">
+    <CardTemplate>
+        <div class="gtop">
+            <span class="gic @(context.IsFolder ? "" : "c-mut")"><SovrantIcon Name="@(context.IsFolder ? IconNames.Folder : IconNames.File)" StrokeWidth="2" /></span>
+            <div class="gtt">
+                <div class="gnm">@(context.IsFolder ? context.FolderName : context.FileName)</div>
+                <div class="gsub plain">@context.LastModified.LocalDateTime.ToString("MMM d, yyyy")</div>
             </div>
-            <div class="item-subtitle">@context.LastModified.LocalDateTime.ToString("MMM d, yyyy") &middot; @(context.FolderFiles!.Count) files &middot; @context.SizeDisplay</div>
-        }
-        else
-        {
-            <div class="item-title">@context.FileName</div>
-            <div class="item-subtitle">@context.LastModified.LocalDateTime.ToString("MMM d, yyyy") &middot; @context.SizeDisplay</div>
-        }
-    </ItemTemplate>
-    <DetailTemplate>
-        <div class="detail-content">
+        </div>
+        <div class="gmeta">
             @if (context.IsFolder)
             {
-                <h2 style="display:flex;align-items:center;gap:8px">
-                    <SovrantIcon Name="@IconNames.Folder" Size="19" />
-                    @context.FolderName
-                </h2>
-                <div class="detail-meta">
-                    <span>@context.LastModified.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</span>
-                    <span>@(context.FolderFiles!.Count) files</span>
-                    <span>@context.SizeDisplay total</span>
+                <span class="gm">@(context.FolderFiles!.Count) files</span>
+            }
+            else if (!string.IsNullOrEmpty(context.Extension))
+            {
+                <span class="gm">@context.Extension.TrimStart('.').ToUpperInvariant()</span>
+            }
+            <span class="gm">@context.SizeDisplay</span>
+        </div>
+    </CardTemplate>
+    <DrawerBody>
+            @if (context.IsFolder)
+            {
+                <div class="gmeta">
+                    <span class="gm">@context.LastModified.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</span>
+                    <span class="gm">@(context.FolderFiles!.Count) files</span>
+                    <span class="gm">@context.SizeDisplay total</span>
                 </div>
                 @if (!string.IsNullOrEmpty(context.ZipUrl))
                 {
-                    <div class="detail-meta" style="margin-top:6px;">
+                    <div class="gmeta">
                         <a href="@context.ZipUrl" download="@($"{context.FolderName}.zip")" class="btn-outline btn-sm">Download all (.zip)</a>
                     </div>
                 }
@@ -74,15 +78,14 @@
             }
             else
             {
-                <h2>@context.FileName</h2>
-                <div class="detail-meta">
-                    <span>@context.LastModified.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</span>
-                    <span>@context.SizeDisplay</span>
-                    <span>@context.ContentType</span>
+                <div class="gmeta">
+                    <span class="gm">@context.LastModified.LocalDateTime.ToString("MMM d, yyyy h:mm tt")</span>
+                    <span class="gm">@context.SizeDisplay</span>
+                    <span class="gm">@context.ContentType</span>
                 </div>
                 @if (!string.IsNullOrEmpty(context.AccessUrl))
                 {
-                    <div class="detail-meta" style="margin-top: 6px; gap: 10px;">
+                    <div class="gmeta">
                         <a href="@context.AccessUrl" target="_blank" rel="noopener" class="btn-outline btn-sm">Open</a>
                         <a href="@context.AccessUrl" target="_blank" rel="noopener" download="@context.FileName" class="btn-outline btn-sm">Download</a>
                         @if (!string.IsNullOrEmpty(context.ZipUrl))
@@ -121,9 +124,8 @@
                     <p class="text-muted">No preview available for this file type.</p>
                 }
             }
-        </div>
-    </DetailTemplate>
-</MasterDetailLayout>
+    </DrawerBody>
+</Gallery>
 
 @code {
     [Inject] private IArtifactStore ArtifactStore { get; set; } = default!;
@@ -131,9 +133,7 @@
     [Inject] private Sovrant.Web.Services.WebSessionService Session { get; set; } = default!;
 
     private List<ArtifactItem> _all = [];
-    private List<ArtifactItem> _filtered = [];
     private ArtifactItem? _selected;
-    private string _search = string.Empty;
     private string _loadError = string.Empty;
     private string _selectedEditorKey = string.Empty;
     private StandaloneCodeEditor? _codeEditor;
@@ -262,13 +262,11 @@
             }
 
             _all = grouped.OrderByDescending(a => a.LastModified).ToList();
-            ApplyFilter();
         }
         catch (Exception ex)
         {
             _loadError = $"Failed to load artifacts: {ex.Message}";
             _all = [];
-            ApplyFilter();
         }
     }
 
@@ -319,17 +317,11 @@
         LineNumbers = "on",
     };
 
-    private void Search(string text) { _search = text; ApplyFilter(); }
+    private static string SearchText(ArtifactItem a) =>
+        a.IsFolder ? $"{a.FolderName} {string.Join(' ', a.FolderFiles!.Select(f => f.FileName))}" : a.FileName;
 
-    private void ApplyFilter()
-    {
-        if (string.IsNullOrWhiteSpace(_search)) { _filtered = _all; return; }
-        _filtered = _all.Where(a =>
-            a.IsFolder
-                ? a.FolderName.Contains(_search, StringComparison.OrdinalIgnoreCase)
-                  || (a.FolderFiles?.Any(f => f.FileName.Contains(_search, StringComparison.OrdinalIgnoreCase)) ?? false)
-                : a.FileName.Contains(_search, StringComparison.OrdinalIgnoreCase)).ToList();
-    }
+    private static string? CategoryOf(ArtifactItem a) =>
+        a.IsFolder ? "Folders" : a.IsPdf ? "PDF" : a.IsMarkdown ? "Markdown" : a.IsCode ? "Code" : "Other";
 
     private static string FormatSize(long bytes)
     {
