@@ -488,6 +488,8 @@
                 Goal = _runGoal,
                 TeamId = _selected.TeamId,
                 WorkspaceId = ActiveContext.WorkspaceId,
+                // Phase 154: the run's conversation is filed in the project you're working in (or "No project").
+                ProjectId = string.IsNullOrEmpty(ActiveContext.ProjectId) ? null : ActiveContext.ProjectId,
                 UserId = Me,
                 Permissions = "ask",
             };

@@ -192,6 +192,31 @@ public sealed class SessionKindTests : IAsyncDisposable
     }
 
     [Fact]
+    public async Task StampedAgentRun_IsAnAgentConversation_FiledInTheProject_WithNoExtraMessage()
+    {
+        var project = await _projects.CreateAsync(_wsId, "Q3", "q3", null, Alex);
+        var svc = new RunConversationService(_sessions, _folders);
+
+        Assert.True(await svc.StampAsync("run-agent", Alex, SessionKind.Agent, RunConversationService.AgentTitle("researcher", "Summarise the vendor list"), project.ProjectId, null));
+
+        var row = await Row("run-agent");
+        Assert.Equal((SessionKind.Agent, SessionRunStatus.Running, project.ProjectId), (row.Kind, row.RunStatus, row.ProjectId));
+        Assert.Equal("Agent researcher: Summarise the vendor list", row.Title);
+        Assert.Empty(await _sessions.LoadAsync("run-agent", Alex)); // the agent's own first turn records the prompt
+    }
+
+    [Fact]
+    public async Task AgentRunStatus_FollowsTheLedger()
+    {
+        var svc = new RunConversationService(_sessions, _folders);
+        await svc.StampAsync("run-x", Alex, SessionKind.Agent, "Agent a: p", null, null);
+        await _runs.CreateAsync(new AgentRunRecord("run-x", null, null, "a", _wsId, null, Alex, "adhoc-template", "running", DateTimeOffset.UtcNow));
+
+        await _runs.UpdateStatusAsync("run-x", "failed");
+        Assert.Equal(SessionRunStatus.Failed, (await Row("run-x")).RunStatus);
+    }
+
+    [Fact]
     public async Task StartedRun_WithAFolderFromAnotherProject_StillRuns_AndStaysUnfiled()
     {
         var q3 = await _projects.CreateAsync(_wsId, "Q3", "q3", null, Alex);

@@ -49,6 +49,37 @@ public sealed class RunConversationService(ISessionStore sessions, ISessionFolde
         }
     }
 
+    /// <summary>
+    /// Phase 154 — stamps a conversation that the run's own agent will fill (a single-agent run, whose first turn is the
+    /// prompt): sets its <paramref name="kind"/> (a <see cref="SessionKind"/> value) with a running status, titles it, and files
+    /// it in <paramref name="projectId"/>/<paramref name="folderId"/>. Unlike <see cref="StartAsync(string, string, string, string, string?, string?, CancellationToken)"/>
+    /// it adds no message, so the prompt isn't recorded twice. Best-effort: returns <c>false</c> if it couldn't.
+    /// </summary>
+    public async Task<bool> StampAsync(
+        string runId, string ownerUserId, string kind, string title, string? projectId, string? folderId, CancellationToken ct = default)
+    {
+        ArgumentException.ThrowIfNullOrEmpty(runId);
+        ArgumentNullException.ThrowIfNull(title);
+        try
+        {
+            await sessions.SetKindAsync(runId, kind, SessionRunStatus.Running, ownerUserId, ct).ConfigureAwait(false);
+            await sessions.SetTitleAsync(runId, title, ownerUserId, ct).ConfigureAwait(false);
+            await FileAsync(runId, ownerUserId, projectId, folderId, ct).ConfigureAwait(false);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>The conversation title for a single-agent run: "Agent: name - prompt", one line, trimmed.</summary>
+    public static string AgentTitle(string agentName, string prompt)
+    {
+        ArgumentNullException.ThrowIfNull(prompt);
+        return Title($"Agent {agentName}", prompt);
+    }
+
     /// <summary>Appends the run's outcome to its conversation.</summary>
     public async Task CompleteAsync(
         string runId, string ownerUserId, string kind, bool succeeded, string? output, TimeSpan? duration = null, CancellationToken ct = default)

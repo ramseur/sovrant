@@ -20,17 +20,21 @@ public sealed class AdHocAgentRunner
     private readonly SovrantAgentFactory _factory;
     private readonly IAgentRunStore _runStore;
     private readonly ILogger<AdHocAgentRunner> _logger;
+    private readonly Sovrant.Runtime.Session.RunConversationService? _conversations;
 
     public AdHocAgentRunner(
         AgentTemplateRegistry registry,
         SovrantAgentFactory factory,
         IAgentRunStore runStore,
-        ILogger<AdHocAgentRunner> logger)
+        ILogger<AdHocAgentRunner> logger,
+        Sovrant.Runtime.Session.ISessionStore? sessionStore = null,
+        Sovrant.Runtime.Session.ISessionFolderStore? folderStore = null)
     {
         _registry = registry;
         _factory = factory;
         _runStore = runStore;
         _logger = logger;
+        _conversations = sessionStore is null ? null : new Sovrant.Runtime.Session.RunConversationService(sessionStore, folderStore);
     }
 
     public async Task<AdHocAgentRunResult> RunAsync(
@@ -39,6 +43,7 @@ public sealed class AdHocAgentRunner
         string workspaceId,
         string? projectId,
         string userId,
+        string? folderId = null,
         CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(prompt);
@@ -65,6 +70,11 @@ public sealed class AdHocAgentRunner
 
         try
         {
+            // Phase 154 - the agent's conversation (id == run id) is an 'agent' conversation, filed in the project and
+            // folder the run was started from, or "No project".
+            if (_conversations is not null)
+                await _conversations.StampAsync(runId, userId, Sovrant.Runtime.Session.SessionKind.Agent,
+                    Sovrant.Runtime.Session.RunConversationService.AgentTitle(templateName, prompt), projectId, folderId, ct).ConfigureAwait(false);
             var agent = _factory.Create(template);
             // Bind the runtime's session id to the run id so the agent's turns
             // are persisted under the same id as the agent_runs ledger row —
