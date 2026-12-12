@@ -4830,3 +4830,16 @@ h1:focus, h1[tabindex="-1"]:focus { outline: none; }
 
 .gdel { margin-left: auto; background: transparent; border: none; padding: 2px 4px; font-size: 12px; color: var(--status-fail); cursor: pointer; }
 .gdel:hover { text-decoration: underline; }
+
+/* Phase 153: the in-drawer edit form (Agents; reused by Orchestration and Workflows). */
+.gdbody .agent-editor { display: flex; flex-direction: column; gap: 14px; }
+.gdbody .agent-editor .editor-header h2 { font-size: 16px; margin: 0 0 4px; }
+.gdbody .info-badge { font-size: 11.5px; color: var(--text-secondary); }
+.gdbody .field-group { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 0; }
+.gdbody .field-group > label { font-size: 12px; font-weight: 600; color: var(--text-secondary); }
+.gdbody .field-hint { font-weight: 400; color: var(--text-muted); }
+.gdbody .field-row { display: flex; gap: 12px; }
+.gdbody .field-input, .gdbody .field-select { width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--surface-border); background: var(--surface-input); color: var(--text-primary); font-size: 13px; }
+.gdbody .field-input:focus, .gdbody .field-select:focus { outline: none; border-color: var(--brand-primary); }
+.gdbody .editor-actions { display: flex; gap: 8px; }
+.gdbody .editor-actions button { width: auto; }

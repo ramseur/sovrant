@@ -5,6 +5,8 @@
 @using Sovrant.Runtime.Storage
 @using Sovrant.Web.Services
 @using Markdig
+@using Sovrant.Web.Components.Shared
+@using Sovrant.Api.Ui
 @inject AgentTemplateRegistry TemplateRegistry
 @inject AgentDefinitionWriter DefinitionWriter
 @inject AdHocAgentRunner Runner
@@ -14,279 +16,244 @@
 @inject NavigationManager Nav
 @inject WebSessionService Session
 
-<MasterDetailLayout TItem="AgentItem"
-                    Title="Agents"
-                    ItemCount="@_filtered.Count"
-                    Items="@_filtered"
-                    SelectedItem="@_selected"
-                    EmptyMessage="No agents registered."
-                    OnItemSelected="OnSelected"
-                    OnSearch="Search">
+<Gallery TItem="AgentItem" @ref="_gallery"
+         Title="Agents" Noun="agent"
+         Items="@_all"
+         SearchText="@(a => $"{a.Name} {a.Role} {a.Description}")"
+         SortKey="@(a => (a.IsBuiltIn ? "1" : "0") + a.Name)"
+         CategoryOf="@(a => a.Role)"
+         OnRefresh="RefreshAsync"
+         OnSelected="OnSelected"
+         EmptyMessage="No agents registered."
+         DrawerRich="true"
+         DrawerTitle="@(a => a.Name)"
+         DrawerSubtitle="@(a => $"{a.Role} · {a.RecommendedLevel}")"
+         DrawerIcon="@(_ => IconNames.Agents)"
+         NewOpen="@(_isEditing && Session.IsAdmin)"
+         NewDrawerTitle="@(_editItem is null ? "New agent" : _editItem.IsBuiltIn && !_isNew ? $"Editing copy of '{_editItem.Name}'" : _isNew ? "New agent" : $"Editing '{_editItem.Name}'")"
+         OnNewClosed="CancelEditAsync">
     <HeaderActions>
         @if (Session.IsAdmin)
         {
-            <button class="btn-outline btn-sm" @onclick="NewAgent">+ New</button>
+            <button class="btn-primary ph-btn" type="button" @onclick="NewAgent"><SovrantIcon Name="@IconNames.Add" StrokeWidth="2.4" />New agent</button>
         }
     </HeaderActions>
-    <ItemTemplate>
-        <div class="item-title">
-            @context.Name
+    <CardTemplate>
+        <div class="gtop">
+            <span class="gic @RoleTone(context.Role)"><SovrantIcon Name="@IconNames.Agents" StrokeWidth="2" /></span>
+            <div class="gtt">
+                <div class="gnm">@context.Name</div>
+                <div class="gsub">@context.Role · @context.RecommendedLevel</div>
+            </div>
             @if (!context.IsBuiltIn)
             {
-                <span class="tag tag-user" title="User-defined">user</span>
+                <span class="tier-badge tier-user" title="User-defined">yours</span>
             }
         </div>
-        <div class="item-subtitle">@context.Role &middot; @context.RecommendedLevel &middot; @context.ToolsSummary</div>
-    </ItemTemplate>
-    <DetailTemplate>
-        <div class="detail-content">
-            @if (_isEditing && Session.IsAdmin)
-            {
-                <!-- ── Editor ─────────────────────────────────────────── -->
-                <div class="agent-editor">
-                    <div class="editor-header">
-                        <h2>@(_editItem!.IsBuiltIn ? $"Editing copy of '{_editItem.Name}'" : (_isNew ? "New Agent" : $"Editing '{_editItem.Name}'"))</h2>
-                        @if (_editItem.IsBuiltIn)
-                        {
-                            <span class="info-badge">Saves as your copy · original unchanged</span>
-                        }
-                    </div>
-
-                    <div class="field-group">
-                        <label>Name (kebab-case)</label>
-                        <input class="field-input" type="text" @bind="_editName" placeholder="my-agent" />
-                    </div>
-                    <div class="field-group">
-                        <label>Description</label>
-                        <input class="field-input" type="text" @bind="_editDescription" placeholder="One-line description" />
-                    </div>
-                    <div class="field-row">
-                        <div class="field-group">
-                            <label>Role</label>
-                            <select class="field-select" @bind="_editRole">
-                                @foreach (var r in Enum.GetNames<AgentRole>())
-                                {
-                                    <option value="@r">@r</option>
-                                }
-                            </select>
-                        </div>
-                        <div class="field-group">
-                            <label>Level</label>
-                            <select class="field-select" @bind="_editLevel">
-                                @foreach (var l in Enum.GetNames<RecommendedLevel>())
-                                {
-                                    <option value="@l">@l</option>
-                                }
-                            </select>
-                        </div>
-                    </div>
-                    <div class="field-group">
-                        <label>Allowed Tools <span class="field-hint">(comma-separated, empty = all)</span></label>
-                        <input class="field-input" type="text" @bind="_editTools" placeholder="read_file, write_file, bash" />
-                    </div>
-                    <div class="field-group">
-                        <label>System Prompt</label>
-                        <MarkdownEditor @bind-Value="_editPrompt"
-                                        Language="markdown"
-                                        RequireFrontmatter="false"
-                                        MinHeight="360px" />
-                    </div>
-
-                    @if (!string.IsNullOrEmpty(_editError))
-                    {
-                        <div class="page-error-banner">@_editError</div>
-                    }
-
-                    <div class="editor-actions">
-                        <button class="btn-primary" disabled="@_isSaving" @onclick="SaveAgentAsync">
-                            @(_isSaving ? "Saving…" : "Save")
-                        </button>
-                        <button class="btn-outline" @onclick="CancelEdit">Cancel</button>
-                    </div>
-                </div>
-            }
-            else
-            {
-                <!-- ── Read view ──────────────────────────────────────── -->
-                <div class="detail-header-row">
-                    <h2>@context.Name</h2>
-                    <div class="detail-actions">
-                        @* Phase 149 — the model and integrations belong to the chat this launches, so they sit beside it. *@
-                        <ChatContextChips />
-                        <button class="btn-primary btn-sm" @onclick="@(() => LaunchChat(context))" title="Open a chat session scoped to this agent"
-                                style="display:inline-flex;align-items:center;gap:6px">
-                            <SovrantIcon Name="@IconNames.Chat" Size="13" />
-                            Launch chat
-                        </button>
-                        @if (Session.IsAdmin)
-                        {
-                            <button class="btn-outline btn-sm" @onclick="@(() => EditAgent(context))">Edit</button>
-                            <button class="btn-outline btn-sm" @onclick="@(() => CloneAgent(context))">Clone</button>
-                            @if (!context.IsBuiltIn)
-                            {
-                                <button class="btn-danger btn-sm" @onclick="@(() => ConfirmDelete(context))">Delete</button>
-                            }
-                        }
-                    </div>
-                </div>
-
-                @if (!string.IsNullOrWhiteSpace(context.Description))
-                {
-                    <p class="detail-description">@context.Description</p>
-                }
-
-                <div class="detail-meta">
-                    <span>Role: @context.Role</span>
-                    <span>Level: @context.RecommendedLevel</span>
-                    <span>Tools: @context.ToolsSummary</span>
-                    @if (context.IsBuiltIn)
-                    {
-                        <span class="tag">built-in</span>
-                    }
-                </div>
-
-                <!-- Run one-shot -->
-                <div class="run-now-card">
-                    <div class="run-now-header">Run one-shot</div>
-                    <textarea class="run-now-prompt"
-                              placeholder="Describe the task for the agent…"
-                              @bind="_runPrompt"
-                              @bind:event="oninput"
-                              rows="3"></textarea>
-                    <div class="run-now-actions">
-                        <button class="btn-outline btn-sm"
-                                disabled="@(_isRunning || string.IsNullOrWhiteSpace(_runPrompt))"
-                                @onclick="@(() => RunNowAsync(context))">
-                            @(_isRunning ? "Running…" : "Run now")
-                        </button>
-                        @if (_lastRunStatus is not null)
-                        {
-                            <span class="run-now-status @_lastRunStatusClass">@_lastRunStatus</span>
-                        }
-                    </div>
-                    @if (!string.IsNullOrEmpty(_lastRunOutput))
-                    {
-                        <pre class="run-now-output">@_lastRunOutput</pre>
-                    }
-                </div>
-
-                @if (context.AllowedTools.Count > 0)
-                {
-                    <h3>Allowed Tools</h3>
-                    <div class="tag-list">
-                        @foreach (var tool in context.AllowedTools)
-                        {
-                            <span class="tag">@tool</span>
-                        }
-                    </div>
-                }
-                <h3>System Prompt</h3>
-                <div class="message-markdown">
-                    @((MarkupString)Markdown.ToHtml(context.SystemPrompt, _pipeline))
-                </div>
-
-                <!-- Per-agent run history -->
-                @if (_agentRuns.Count > 0)
-                {
-                    <h3>Recent runs</h3>
-                    <div class="recent-runs">
-                        @foreach (var r in _agentRuns)
-                        {
-                            <div class="recent-run">
-                                <div class="recent-run-title">@(!string.IsNullOrEmpty(r.Prompt) ? r.Prompt : r.MemberId ?? r.Kind)</div>
-                                <div class="recent-run-meta">
-                                    @if (!string.IsNullOrEmpty(r.MemberId))
-                                    {
-                                        <span class="agent-run-badge">@r.MemberId</span>
-                                    }
-                                    <span class="recent-run-status @StatusClass(r.Status)">@r.Status</span>
-                                    <span>@FormatRelative(r.EndedAt ?? r.StartedAt)</span>
-                                    <button class="privacy-toggle-mini @(r.IsPrivate ? "private" : "public")"
-                                            title="@(r.IsPrivate ? "Private — only you can see this run" : "Public — visible to admins")"
-                                            @onclick="@(() => TogglePrivacyAsync(r))">
-                                        @if (r.IsPrivate)
-                                        {
-                                            <SovrantIcon Name="@IconNames.Private" Size="12" StrokeWidth="2" />
-                                        }
-                                        else
-                                        {
-                                            <SovrantIcon Name="@IconNames.Public" Size="12" StrokeWidth="2" />
-                                        }
-                                    </button>
-                                </div>
-                            </div>
-                        }
-                    </div>
-                }
-            }
-
-            <!-- Delete confirmation -->
-            @if (_confirmDeleteName is not null)
-            {
-                <div class="confirm-overlay">
-                    <div class="confirm-dialog">
-                        <p>Delete agent <strong>@_confirmDeleteName</strong>? This cannot be undone.</p>
-                        <div class="confirm-actions">
-                            <button class="btn-danger" @onclick="DeleteConfirmedAsync">Delete</button>
-                            <button class="btn-outline" @onclick="() => _confirmDeleteName = null">Cancel</button>
-                        </div>
-                    </div>
-                </div>
-            }
+        <div class="gdesc">@(string.IsNullOrWhiteSpace(context.Description) ? context.ToolsSummary : context.Description)</div>
+        <div class="gmeta">
+            <span class="gm">@context.ToolsSummary</span>
         </div>
-    </DetailTemplate>
-    <FooterTemplate>
-        <div class="recent-runs">
-            <div class="recent-runs-header">
-                <span>All recent runs (this workspace)</span>
-                <button class="btn-link" @onclick="LoadRecentRunsAsync">Refresh</button>
+    </CardTemplate>
+    <NewDrawerBody>
+        @if (_isEditing && Session.IsAdmin)
+        {
+            <div class="agent-editor">
+            <div class="editor-header">
+                <h2>@(_editItem!.IsBuiltIn ? $"Editing copy of '{_editItem.Name}'" : (_isNew ? "New Agent" : $"Editing '{_editItem.Name}'"))</h2>
+                @if (_editItem.IsBuiltIn)
+                {
+                    <span class="info-badge">Saves as your copy · original unchanged</span>
+                }
             </div>
-            @if (_recentRuns.Count == 0)
+
+            <div class="field-group">
+                <label>Name (kebab-case)</label>
+                <input class="field-input" type="text" @bind="_editName" placeholder="my-agent" />
+            </div>
+            <div class="field-group">
+                <label>Description</label>
+                <input class="field-input" type="text" @bind="_editDescription" placeholder="One-line description" />
+            </div>
+            <div class="field-row">
+                <div class="field-group">
+                    <label>Role</label>
+                    <select class="field-select" @bind="_editRole">
+                        @foreach (var r in Enum.GetNames<AgentRole>())
+                        {
+                            <option value="@r">@r</option>
+                        }
+                    </select>
+                </div>
+                <div class="field-group">
+                    <label>Level</label>
+                    <select class="field-select" @bind="_editLevel">
+                        @foreach (var l in Enum.GetNames<RecommendedLevel>())
+                        {
+                            <option value="@l">@l</option>
+                        }
+                    </select>
+                </div>
+            </div>
+            <div class="field-group">
+                <label>Allowed Tools <span class="field-hint">(comma-separated, empty = all)</span></label>
+                <input class="field-input" type="text" @bind="_editTools" placeholder="read_file, write_file, bash" />
+            </div>
+            <div class="field-group">
+                <label>System Prompt</label>
+                <MarkdownEditor @bind-Value="_editPrompt"
+                                Language="markdown"
+                                RequireFrontmatter="false"
+                                MinHeight="360px" />
+            </div>
+
+            @if (!string.IsNullOrEmpty(_editError))
             {
-                <div class="recent-runs-empty">No agent runs yet.</div>
+                <div class="page-error-banner">@_editError</div>
+            }
+
+            <div class="editor-actions">
+                <button class="btn-primary" disabled="@_isSaving" @onclick="SaveAgentAsync">
+                    @(_isSaving ? "Saving…" : "Save")
+                </button>
+                <button class="btn-outline" @onclick="CancelEdit">Cancel</button>
+            </div>
+        </div>
+        }
+    </NewDrawerBody>
+    <DrawerBody>
+        <TabStrip Tabs="DetailTabs" Active="@_dtab" ActiveChanged="@(k => { _dtab = k; return Task.CompletedTask; })" />
+        @if (_dtab == "overview")
+        {
+            @if (!string.IsNullOrWhiteSpace(context.Description))
+            {
+                <p class="lead">@context.Description</p>
+            }
+            <div class="gmeta">
+                <span class="gm">Role: @context.Role</span>
+                <span class="gm">Level: @context.RecommendedLevel</span>
+                <span class="gm">@(context.IsBuiltIn ? "built-in" : "yours")</span>
+            </div>
+            @if (context.AllowedTools.Count > 0)
+            {
+                <div><h5>Allowed tools</h5><div class="gmeta">@foreach (var tool in context.AllowedTools) { <span class="gm">@tool</span> }</div></div>
+            }
+            <div>
+                <h5>System prompt</h5>
+                <div class="message-markdown">@((MarkupString)Markdown.ToHtml(context.SystemPrompt, _pipeline))</div>
+            </div>
+        }
+        else if (_dtab == "run")
+        {
+            <div class="run-now-card">
+                <div class="run-now-header">Run one-shot</div>
+                <textarea class="run-now-prompt" placeholder="Describe the task for the agent…" @bind="_runPrompt" @bind:event="oninput" rows="4"></textarea>
+                <div class="run-now-actions">
+                    <button class="btn-outline btn-sm" disabled="@(_isRunning || string.IsNullOrWhiteSpace(_runPrompt))" @onclick="@(() => RunNowAsync(context))">
+                        @(_isRunning ? "Running…" : "Run now")
+                    </button>
+                    @if (_lastRunStatus is not null)
+                    {
+                        <span class="run-now-status @_lastRunStatusClass">@_lastRunStatus</span>
+                    }
+                </div>
+                @if (!string.IsNullOrEmpty(_lastRunOutput))
+                {
+                    <pre class="run-now-output">@_lastRunOutput</pre>
+                }
+            </div>
+        }
+        else
+        {
+            @if (_agentRuns.Count == 0)
+            {
+                <div class="text-secondary">No runs for this agent yet.</div>
             }
             else
             {
-                @foreach (var r in _recentRuns)
-                {
-                    <div class="recent-run">
-                        <div class="recent-run-title">@(!string.IsNullOrEmpty(r.Prompt) ? r.Prompt : !string.IsNullOrEmpty(r.MemberId) ? r.MemberId : r.Kind)</div>
-                        <div class="recent-run-meta">
-                            @if (!string.IsNullOrEmpty(r.MemberId))
-                            {
-                                <span class="agent-run-badge">@r.MemberId</span>
-                            }
-                            <span class="recent-run-status @StatusClass(r.Status)">@r.Status</span>
-                            <span>@FormatRelative(r.EndedAt ?? r.StartedAt)</span>
-                            @if (string.Equals(r.UserId, Me, StringComparison.Ordinal))
-                            {
-                                <button class="privacy-toggle-mini @(r.IsPrivate ? "private" : "public")"
-                                        title="@(r.IsPrivate ? "Private — only you can see this run" : "Public — visible to admins")"
-                                        @onclick="@(() => TogglePrivacyAsync(r))">
-                                    @if (r.IsPrivate)
-                                    {
-                                        <SovrantIcon Name="@IconNames.Private" Size="12" StrokeWidth="2" />
-                                    }
-                                    else
-                                    {
-                                        <SovrantIcon Name="@IconNames.Public" Size="12" StrokeWidth="2" />
-                                    }
-                                </button>
-                            }
-                        </div>
-                    </div>
-                }
+                <div class="recent-runs">
+                    @foreach (var r in _agentRuns) { @RunRow(r, true) }
+                </div>
             }
+        }
+    </DrawerBody>
+    <DrawerFooter>
+        @* Phase 149 — the model and integrations belong to the chat this launches, so they sit beside it. *@
+        <ChatContextChips />
+        <button class="btn-primary" @onclick="@(() => LaunchChat(context))" title="Open a chat session scoped to this agent"><SovrantIcon Name="@IconNames.Chat" Size="13" /> Chat as @context.Name</button>
+        @if (Session.IsAdmin)
+        {
+            <button class="btn-outline" @onclick="@(() => EditAgent(context))">Edit</button>
+            <button class="btn-outline" @onclick="@(() => CloneAgent(context))">Clone</button>
+            @if (!context.IsBuiltIn)
+            {
+                <button class="btn-danger" @onclick="@(() => ConfirmDelete(context))">Delete</button>
+            }
+        }
+    </DrawerFooter>
+    <BelowGrid>
+        <details>
+            <summary>All recent runs (this workspace) · @_recentRuns.Count</summary>
+            <div class="recent-runs">
+                @if (_recentRuns.Count == 0)
+                {
+                    <div class="recent-runs-empty">No agent runs yet.</div>
+                }
+                @foreach (var r in _recentRuns) { @RunRow(r, string.Equals(r.UserId, Me, StringComparison.Ordinal)) }
+            </div>
+        </details>
+    </BelowGrid>
+</Gallery>
+
+@if (_confirmDeleteName is not null)
+{
+    <div class="confirm-overlay">
+        <div class="confirm-dialog">
+            <p>Delete agent <strong>@_confirmDeleteName</strong>? This cannot be undone.</p>
+            <div class="confirm-actions">
+                <button class="btn-danger" @onclick="DeleteConfirmedAsync">Delete</button>
+                <button class="btn-outline" @onclick="() => _confirmDeleteName = null">Cancel</button>
+            </div>
         </div>
-    </FooterTemplate>
-</MasterDetailLayout>
+    </div>
+}
 
 @code {
+    private RenderFragment RunRow(AgentRunRecord r, bool canToggle) => @<div class="recent-run">
+        <div class="recent-run-title">@(!string.IsNullOrEmpty(r.Prompt) ? r.Prompt : !string.IsNullOrEmpty(r.MemberId) ? r.MemberId : r.Kind)</div>
+        <div class="recent-run-meta">
+            @if (!string.IsNullOrEmpty(r.MemberId)) { <span class="agent-run-badge">@r.MemberId</span> }
+            <span class="recent-run-status @StatusClass(r.Status)">@r.Status</span>
+            <span>@FormatRelative(r.EndedAt ?? r.StartedAt)</span>
+            @if (canToggle)
+            {
+                <button class="privacy-toggle-mini @(r.IsPrivate ? "private" : "public")"
+                        title="@(r.IsPrivate ? "Private — only you can see this run" : "Public — visible to admins")"
+                        @onclick="@(() => TogglePrivacyAsync(r))">
+                    <SovrantIcon Name="@(r.IsPrivate ? IconNames.Private : IconNames.Public)" Size="12" StrokeWidth="2" />
+                </button>
+            }
+        </div>
+    </div>;
+
+    private Gallery<AgentItem>? _gallery;
+    private string _dtab = "overview";
+    private IReadOnlyList<TabStrip.TabItem> DetailTabs => [new("overview", "Overview"), new("run", "Run"), new("history", "History", _agentRuns.Count)];
+
+    private static string RoleTone(string role) => role switch
+    {
+        "Coder" => "c-info", "Reviewer" => "c-warn", "Planner" => "c-ok", "Tester" => "c-ok", _ => string.Empty,
+    };
+
+    private async Task RefreshAsync() { Reload(); await LoadRecentRunsAsync(); }
+
+    private async Task CancelEditAsync() { CancelEdit(); await InvokeAsync(StateHasChanged); }
+
+
     /// <summary>The user signed in on this browser tab (Phase 145).</summary>
     private string Me => Session.UserId ?? string.Empty;
 
     private List<AgentItem> _all = [];
-    private List<AgentItem> _filtered = [];
     private AgentItem? _selected;
 
     // Run one-shot state
@@ -341,13 +308,13 @@
             .OrderBy(t => t.IsBuiltIn ? 1 : 0)
             .ThenBy(t => t.Name, StringComparer.OrdinalIgnoreCase)
             .Select(AgentItem.From).ToList();
-        _filtered = _all;
     }
 
     private Task OnSelected(AgentItem item)
     {
         _selected = item;
         _isEditing = false;
+        _dtab = "overview";
         _runPrompt = string.Empty;
         _lastRunStatus = null;
         _lastRunOutput = string.Empty;
@@ -379,6 +346,7 @@
         _editPrompt = "You are a helpful assistant.";
         _editError = string.Empty;
         _selected = null;
+        _gallery?.Close();
     }
 
     private void EditAgent(AgentItem item)
@@ -394,6 +362,7 @@
         _editTools = string.Join(", ", item.AllowedTools);
         _editPrompt = item.SystemPrompt;
         _editError = string.Empty;
+        _gallery?.Close();
     }
 
     private void CloneAgent(AgentItem item)
@@ -409,6 +378,7 @@
         _editTools = string.Join(", ", item.AllowedTools);
         _editPrompt = item.SystemPrompt;
         _editError = string.Empty;
+        _gallery?.Close();
     }
 
     private void CancelEdit()
@@ -458,6 +428,7 @@
             _selected = _all.FirstOrDefault(a => a.Name == name);
             _isEditing = false;
             _isNew = false;
+            if (_selected is not null && _gallery is not null) await _gallery.SelectAsync(_selected);
         }
         catch (Exception ex)
         {
@@ -478,7 +449,8 @@
         if (_confirmDeleteName is null) return;
         DefinitionWriter.Delete(_confirmDeleteName);
         _confirmDeleteName = null;
-        if (_selected?.Name == _confirmDeleteName) _selected = null;
+        _selected = null;
+        _gallery?.Close();
         Reload();
     }
 
@@ -577,19 +549,6 @@
             if (_selected is not null) await LoadAgentRunsAsync(_selected.Name);
             StateHasChanged();
         }
-    }
-
-    // ── Search ────────────────────────────────────────────────────────────
-
-    private void Search(string text)
-    {
-        _filtered = string.IsNullOrWhiteSpace(text)
-            ? _all
-            : _all.Where(a =>
-                a.Name.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                a.Role.Contains(text, StringComparison.OrdinalIgnoreCase) ||
-                (a.Description?.Contains(text, StringComparison.OrdinalIgnoreCase) == true)
-            ).ToList();
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────
