@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Sovrant.Runtime.Paging;
 using Sovrant.Runtime.Session;
 
 namespace Sovrant.Runtime.Storage;
@@ -287,6 +288,84 @@ internal sealed class SqliteSessionStore(ISqliteConnectionFactory connectionFact
         }
         return summaries;
     }
+
+    public async Task<SessionHistoryPage> PageHistoryAsync(SessionHistoryFilter filter, PageRequest page, string? ownerUserId = null, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(page);
+        using var connection = connectionFactory.CreateConnection();
+
+        // Everything except the kind filter, so the same WHERE counts each kind for the chips.
+        var baseWhere = BuildHistoryWhere(filter, page, ownerUserId);
+        var counts = new Dictionary<string, int>(StringComparer.Ordinal);
+        using (var cmd = connection.CreateCommand())
+        {
+#pragma warning disable CA2100 // The WHERE is assembled from fixed fragments; every value is a parameter.
+            cmd.CommandText = $"SELECT COALESCE(kind, 'chat'), COUNT(*) FROM sessions WHERE {baseWhere.Sql} GROUP BY COALESCE(kind, 'chat')";
+#pragma warning restore CA2100
+            baseWhere.Bind(cmd);
+            using var r = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await r.ReadAsync(ct).ConfigureAwait(false))
+                counts[SessionKind.Normalize(r.GetString(0))] = counts.GetValueOrDefault(SessionKind.Normalize(r.GetString(0))) + r.GetInt32(1);
+        }
+
+        var kind = filter.Kind is null ? null : SessionKind.Normalize(filter.Kind);
+        var total = kind is null ? counts.Values.Sum() : counts.GetValueOrDefault(kind);
+        var where = kind is null ? baseWhere.Sql : $"{baseWhere.Sql} AND COALESCE(kind, 'chat') = $kind";
+
+        var items = new List<SessionListItem>();
+        using (var cmd = connection.CreateCommand())
+        {
+#pragma warning disable CA2100
+            cmd.CommandText = $"""
+                SELECT session_id, title, updated_at, user_id, workspace_id, is_private, folder_id, agent_name, project_id, kind, run_status
+                FROM sessions WHERE {where}
+                ORDER BY updated_at DESC, session_id LIMIT $limit OFFSET $offset
+                """;
+#pragma warning restore CA2100
+            baseWhere.Bind(cmd);
+            if (kind is not null) cmd.Parameters.AddWithValue("$kind", kind);
+            cmd.Parameters.AddWithValue("$limit", page.SafeLimit);
+            cmd.Parameters.AddWithValue("$offset", page.SafeOffset);
+            using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+            while (await reader.ReadAsync(ct).ConfigureAwait(false))
+                items.Add(ReadListItem(reader));
+        }
+        return new SessionHistoryPage(new PagedResult<SessionListItem>(items, total), counts);
+    }
+
+    private static (string Sql, Action<Microsoft.Data.Sqlite.SqliteCommand> Bind) BuildHistoryWhere(SessionHistoryFilter filter, PageRequest page, string? ownerUserId)
+    {
+        var parts = new List<string> { "1 = 1" };
+        var binds = new List<(string Name, object Value)>();
+        if (ownerUserId is not null) { parts.Add("user_id = $uid"); binds.Add(("$uid", ownerUserId)); }
+        if (filter.Status is { } status) { parts.Add("LOWER(run_status) = LOWER($status)"); binds.Add(("$status", status)); }
+        if (filter.ProjectId is { } project)
+        {
+            if (string.Equals(project, SessionHistoryFilter.NoProject, StringComparison.Ordinal)) parts.Add("project_id IS NULL");
+            else { parts.Add("project_id = $project"); binds.Add(("$project", project)); }
+        }
+        if (filter.Since is { } since) { parts.Add("datetime(updated_at) >= datetime($since)"); binds.Add(("$since", since.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture))); }
+        if (page.SafeSearch is { } needle)
+        {
+            parts.Add("(COALESCE(title, '') LIKE $q ESCAPE '\\' OR COALESCE(agent_name, '') LIKE $q ESCAPE '\\')");
+            binds.Add(("$q", SqlLike.Contains(needle)));
+        }
+        return (string.Join(" AND ", parts), cmd => { foreach (var (n, v) in binds) cmd.Parameters.AddWithValue(n, v); });
+    }
+
+    private static SessionListItem ReadListItem(Microsoft.Data.Sqlite.SqliteDataReader reader) => new(
+        SessionId: reader.GetString(0),
+        Title: reader.IsDBNull(1) ? null : reader.GetString(1),
+        UpdatedAt: DateTimeOffset.Parse(reader.GetString(2), CultureInfo.InvariantCulture),
+        OwnerUserId: reader.IsDBNull(3) ? null : reader.GetString(3),
+        WorkspaceId: reader.IsDBNull(4) ? null : reader.GetString(4),
+        IsPrivate: !reader.IsDBNull(5) && reader.GetInt64(5) != 0,
+        FolderId: reader.IsDBNull(6) ? null : reader.GetString(6),
+        AgentName: reader.IsDBNull(7) ? null : reader.GetString(7),
+        ProjectId: reader.IsDBNull(8) ? null : reader.GetString(8),
+        Kind: reader.IsDBNull(9) ? SessionKind.Chat : reader.GetString(9),
+        RunStatus: reader.IsDBNull(10) ? null : reader.GetString(10));
 
     public async Task<IReadOnlyList<string>?> GetMcpConnectionsAsync(string sessionId, CancellationToken ct = default)
     {

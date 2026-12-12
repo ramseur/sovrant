@@ -1,3 +1,5 @@
+using Sovrant.Runtime.Paging;
+
 namespace Sovrant.Runtime.Session;
 
 /// <summary>
@@ -131,4 +133,27 @@ public interface ISessionStore
     /// </summary>
     Task SetRunStatusAsync(string sessionId, string runStatus, CancellationToken ct = default) =>
         Task.CompletedTask;
+
+    /// <summary>
+    /// Phase 154 - one page of the History list: the caller's conversations (never anyone else's, so a private session
+    /// stays private), filtered by <paramref name="filter"/>, searched by title and agent in <paramref name="page"/>,
+    /// newest first, with the per-kind counts for the chips. The default pages the full list in memory; providers that
+    /// can override it to count, filter and slice in the query.
+    /// </summary>
+    async Task<SessionHistoryPage> PageHistoryAsync(SessionHistoryFilter filter, PageRequest page, string? ownerUserId = null, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(filter);
+        ArgumentNullException.ThrowIfNull(page);
+        var all = await ListWithTitlesAsync(ownerUserId, ct).ConfigureAwait(false);
+        static string Text(SessionListItem i) => $"{i.Title} {i.AgentName}";
+        var searched = PagedResult<SessionListItem>.FromList(all.Where(filter.WithoutKind().Matches), new PageRequest(0, PageRequest.MaxLimit, page.Search), Text).Items;
+        // FromList caps at MaxLimit; History over that many matches needs the SQL override, but stay correct here.
+        if (searched.Count == PageRequest.MaxLimit)
+            searched = all.Where(filter.WithoutKind().Matches)
+                .Where(i => page.SafeSearch is not { } n || Text(i).Contains(n, StringComparison.OrdinalIgnoreCase)).ToList();
+        var counts = searched.GroupBy(i => SessionKind.Normalize(i.Kind)).ToDictionary(g => g.Key, g => g.Count());
+        var matched = searched.Where(i => filter.Kind is null || string.Equals(i.Kind, filter.Kind, StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(i => i.UpdatedAt).ToList();
+        return new SessionHistoryPage(new PagedResult<SessionListItem>(matched.Skip(page.SafeOffset).Take(page.SafeLimit).ToList(), matched.Count), counts);
+    }
 }
