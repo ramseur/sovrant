@@ -4,45 +4,50 @@
 @using Sovrant.Web.Services
 @inject WebSessionService Session
 @inject NavigationManager Nav
+@using Sovrant.Runtime.Paging
+@using Sovrant.Web.Components.Shared
+@using Sovrant.Api.Ui
 
-<div class="settings-page">
-    <div class="diag-header">
-        <div>
-            <h1>Memory</h1>
-            <p class="text-secondary" style="margin:0">
-                Patterns and instincts are learned automatically from sessions.
-                Workspace memories are notes you add manually — they're injected into every chat session.
-            </p>
+<PageHeader Title="Memory" Subtitle="Notes you add, plus patterns, instincts and summaries learned from sessions. Notes are injected into every chat."
+            OnRefresh="LoadAsync" />
+
+<div class="gwrap">
+    <TabStrip Tabs="Tabs" Active="@_tab" ActiveChanged="SwitchTab" />
+
+    <div class="gtools">
+        <div class="gsearch">
+            <SovrantIcon Name="@IconNames.Search" StrokeWidth="2" />
+            <input type="search" placeholder="Search @_tab…" aria-label="Search memory" @bind="_query" @bind:event="oninput" @bind:after="OnQueryChanged" />
         </div>
-        <button class="btn-secondary" @onclick="LoadAllAsync" disabled="@_isLoading">@(_isLoading ? "Refreshing…" : "Refresh")</button>
-    </div>
-
-    <div class="tab-bar">
-        <button class="tab-btn @(_tab == 0 ? "active" : "")" @onclick="() => _tab = 0">
-            Notes <span class="tab-badge">@_workspaceMemories.Count</span>
-        </button>
-        <button class="tab-btn @(_tab == 1 ? "active" : "")" @onclick="() => _tab = 1">
-            Patterns <span class="tab-badge">@_patterns.Count</span>
-        </button>
-        <button class="tab-btn @(_tab == 2 ? "active" : "")" @onclick="() => _tab = 2">
-            Instincts <span class="tab-badge">@_instincts.Count</span>
-        </button>
-        <button class="tab-btn @(_tab == 3 ? "active" : "")" @onclick="() => _tab = 3">
-            Summaries <span class="tab-badge">@_summaries.Count</span>
-        </button>
     </div>
 
     @if (!string.IsNullOrEmpty(_status))
     {
         <div class="status-message">@_status</div>
     }
-
     @if (!string.IsNullOrEmpty(_loadError))
     {
         <div class="page-error-banner" role="alert">
             <SovrantIcon Name="@IconNames.Warning" Size="15" StrokeWidth="2" />
             <span class="error-message">@_loadError</span>
-            <button class="btn-sm" @onclick="LoadAllAsync">Retry</button>
+            <button class="btn-sm" @onclick="LoadAsync">Retry</button>
+        </div>
+    }
+
+    @if (_tab == "notes" && !string.IsNullOrEmpty(_workspaceId))
+    {
+        <div class="card" style="margin-bottom:12px">
+            <div class="form-field">
+                <label for="new-note">Add a note</label>
+                <textarea id="new-note" @bind="_newMemoryText" placeholder="e.g. Always check the README before suggesting changes" rows="2"
+                          style="width:100%;resize:vertical;padding:8px;border-radius:6px;border:1px solid var(--surface-border);background:var(--surface-input);color:var(--text-primary);font-size:13px"></textarea>
+            </div>
+            <div class="input-group" style="align-items:center;gap:8px;flex-wrap:wrap">
+                <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
+                    <input type="checkbox" @bind="_newMemoryIsPrivate" /> Private (only injected for you)
+                </label>
+                <button class="btn-primary btn-sm" @onclick="AddWorkspaceMemoryAsync" disabled="@string.IsNullOrWhiteSpace(_newMemoryText)">Save</button>
+            </div>
         </div>
     }
 
@@ -50,152 +55,71 @@
     {
         <p class="loading-row">Loading memory…</p>
     }
-    else if (_tab == 0)
+    else if (_rows.Count == 0)
     {
-        <!-- Notes tab: user-added workspace memories -->
-        @if (!string.IsNullOrEmpty(_workspaceId))
-        {
-            <div class="card" style="margin-bottom:12px">
-                <div class="form-field">
-                    <label>Add a note</label>
-                    <textarea @bind="_newMemoryText" placeholder="e.g. Always check the README before suggesting changes" rows="2"
-                              style="width:100%;resize:vertical;padding:8px;border-radius:6px;border:1px solid var(--surface-border);background:var(--surface-input);color:var(--text-primary);font-size:13px"></textarea>
-                </div>
-                <div class="input-group" style="align-items:center;gap:8px;flex-wrap:wrap">
-                    <label style="display:flex;align-items:center;gap:4px;font-size:12px;cursor:pointer">
-                        <input type="checkbox" @bind="_newMemoryIsPrivate" />
-                        Private (only injected for you)
-                    </label>
-                    <button class="btn-primary btn-sm" @onclick="AddWorkspaceMemoryAsync" disabled="@string.IsNullOrWhiteSpace(_newMemoryText)">Save</button>
-                </div>
-            </div>
-        }
-        <div class="memory-list">
-            @if (_workspaceMemories.Count == 0)
-            {
-                <p class="text-secondary">No notes yet. Add one above — notes are injected into every chat session.</p>
-            }
-            @foreach (var m in _workspaceMemories)
-            {
-                <div class="memory-card">
-                    <div class="memory-content">
-                        <div class="memory-text">@m.Content</div>
-                        <div class="memory-meta">
-                            @if (m.IsPrivate)
-                            {
-                                <span title="Only injected for you" style="display:inline-flex">
-                                    <SovrantIcon Name="@IconNames.Private" Size="12" StrokeWidth="2" />
-                                </span>
-                            }
-                            else
-                            {
-                                <span title="Injected for all workspace members" style="display:inline-flex">
-                                    <SovrantIcon Name="@IconNames.Public" Size="12" StrokeWidth="2" />
-                                </span>
-                            }
-                            <span class="text-muted text-sm">@m.CreatedAt.LocalDateTime.ToString("d")</span>
-                        </div>
-                    </div>
-                    <button class="btn-sm btn-danger" @onclick="() => DeleteWorkspaceMemory(m)">X</button>
-                </div>
-            }
-        </div>
-    }
-    else if (_tab == 1)
-    {
-        <div class="memory-list">
-            @if (_patterns.Count == 0)
-            {
-                <p class="text-secondary">No learned patterns yet. Patterns are extracted from successful sessions.</p>
-            }
-            @foreach (var p in _patterns)
-            {
-                <div class="memory-card">
-                    <div class="memory-content">
-                        <div class="memory-text">@p.Pattern</div>
-                        <div class="memory-meta">
-                            <span class="confidence-badge @ConfidenceClass(p.Confidence)">@((p.Confidence * 100).ToString("F0"))%</span>
-                            <span class="text-muted text-sm">@p.Project</span>
-                            <span class="text-muted text-sm">@p.CreatedAt.LocalDateTime.ToString("d")</span>
-                        </div>
-                    </div>
-                    <button class="btn-sm btn-danger" @onclick="() => DeletePattern(p)">X</button>
-                </div>
-            }
-        </div>
-    }
-    else if (_tab == 2)
-    {
-        <div class="memory-list">
-            @if (_instincts.Count == 0)
-            {
-                <p class="text-secondary">No instincts yet. Instincts are behavioral rules learned over time.</p>
-            }
-            @foreach (var inst in _instincts)
-            {
-                <div class="memory-card">
-                    <div class="memory-content">
-                        <div class="memory-text"><strong>When:</strong> @inst.Trigger</div>
-                        <div class="memory-text"><strong>Then:</strong> @inst.Action</div>
-                        <div class="memory-meta">
-                            <span class="confidence-badge @ConfidenceClass(inst.Confidence)">@((inst.Confidence * 100).ToString("F0"))%</span>
-                            <span class="text-muted text-sm">@inst.CreatedAt.LocalDateTime.ToString("d")</span>
-                        </div>
-                    </div>
-                    <button class="btn-sm btn-danger" @onclick="() => DeleteInstinct(inst)">X</button>
-                </div>
-            }
+        <div class="gempty">
+            @if (_query.Length > 0) { <div class="h">Nothing matches</div><div class="p">Try a different search.</div> }
+            else { <div class="p">@EmptyText</div> }
         </div>
     }
     else
     {
-        <div class="memory-list">
-            @if (_summaries.Count == 0)
+        <div class="ggrid">
+            @foreach (var r in _rows)
             {
-                <p class="text-secondary">No session summaries yet.</p>
-            }
-            @foreach (var s in _summaries)
-            {
-                <div class="memory-card">
-                    <div class="memory-content">
-                        <div class="memory-text">
-                            <span class="outcome-badge @s.Outcome.ToString().ToLowerInvariant()">@s.Outcome</span>
-                            @s.SessionId[..Math.Min(12, s.SessionId.Length)]
-                        </div>
-                        <div class="memory-meta">
-                            <span>@s.TurnCount turns</span>
-                            <span>@s.ToolsUsed.Count tools</span>
-                            <span>@s.StartedAt.LocalDateTime.ToString("g")</span>
-                        </div>
-                        @if (s.Tasks.Count > 0)
-                        {
-                            <div class="memory-tasks text-sm text-secondary">@string.Join("; ", s.Tasks.Take(3))</div>
-                        }
+                <div class="gcard" style="cursor:default;min-height:0">
+                    <div class="gmeta" style="margin-top:0;align-items:center">
+                        @if (r.Badge is not null) { <span class="gm">@r.Badge</span> }
+                        @foreach (var m in r.Meta) { <span class="gm">@m</span> }
+                        @if (r.Delete is not null) { <button class="gdel" aria-label="Delete" @onclick="r.Delete">Delete</button> }
                     </div>
+                    <div style="white-space:pre-wrap;overflow-wrap:anywhere;font-size:13.5px">@r.Text</div>
+                    @if (r.Detail is not null) { <div class="text-secondary text-sm">@r.Detail</div> }
                 </div>
             }
         </div>
     }
+
+    <Pager Total="_total" Page="_page" PageSize="_pageSize" PageSizes="@(new[] { 12, 24, 48 })" Noun="@_tab.TrimEnd('s')"
+           PageChanged="GoToPage" PageSizeChanged="ChangePageSize" />
 </div>
 
 @code {
     [Inject] private IMemoryStore MemoryStore { get; set; } = default!;
     [Inject] private IWorkspaceService WorkspaceService { get; set; } = default!;
 
-    private int _tab;
+    private string _tab = "notes";
     private string _status = string.Empty;
     private bool _isLoading = true;
     private string _loadError = string.Empty;
-    private List<LearnedPattern> _patterns = [];
-    private List<Instinct> _instincts = [];
-    private List<SessionSummary> _summaries = [];
-    private List<WorkspaceMemoryEntry> _workspaceMemories = [];
+    private string _query = string.Empty;
+    private int _page = 1;
+    private int _pageSize = 12;
+    private int _total;
+    private List<Row> _rows = [];
+    private CancellationTokenSource? _searchDebounce;
 
     private string? _workspaceId;
     private string _newMemoryText = string.Empty;
     private bool _newMemoryIsPrivate = true;
 
     private static readonly string Project = Directory.GetCurrentDirectory();
+
+    /// <summary>One card on the page, whichever tab it came from.</summary>
+    private sealed record Row(string Text, string? Badge, IReadOnlyList<string> Meta, string? Detail, Func<Task>? Delete);
+
+    private IReadOnlyList<TabStrip.TabItem> Tabs { get; set; } =
+    [
+        new("notes", "Notes"), new("patterns", "Patterns"), new("instincts", "Instincts"), new("summaries", "Summaries"),
+    ];
+
+    private string EmptyText => _tab switch
+    {
+        "notes" => "No notes yet. Add one above — notes are injected into every chat session.",
+        "patterns" => "No learned patterns yet. Patterns are extracted from successful sessions.",
+        "instincts" => "No instincts yet. Instincts are behavioral rules learned over time.",
+        _ => "No session summaries yet.",
+    };
 
     protected override async Task OnInitializedAsync()
     {
@@ -207,20 +131,81 @@
         // Resolve the user's personal workspace so workspace memory is user-scoped.
         var ws = await WorkspaceService.GetPersonalAsync(Session.UserId ?? string.Empty);
         _workspaceId = ws?.WorkspaceId;
-        await LoadAllAsync();
+        await LoadAsync();
     }
 
-    private async Task LoadAllAsync()
+    private async Task SwitchTab(string tab)
+    {
+        if (_tab == tab) return;
+        _tab = tab;
+        _query = string.Empty;
+        _page = 1;
+        await LoadAsync();
+    }
+
+    private async Task GoToPage(int page) { _page = page; await LoadAsync(); }
+    private async Task ChangePageSize(int size) { _pageSize = size; _page = 1; await LoadAsync(); }
+
+    /// <summary>Waits for a pause in typing, then searches from page 1.</summary>
+    private async Task OnQueryChanged()
+    {
+        _searchDebounce?.Cancel();
+        _searchDebounce?.Dispose();
+        var cts = _searchDebounce = new CancellationTokenSource();
+        try { await Task.Delay(250, cts.Token); }
+        catch (TaskCanceledException) { return; }
+        _page = 1;
+        await LoadAsync();
+    }
+
+    /// <summary>Loads the current tab's page; the store counts, searches and slices.</summary>
+    private async Task LoadAsync()
     {
         _isLoading = true;
         _loadError = string.Empty;
         try
         {
-            _patterns = (await MemoryStore.LoadPatternsAsync(Project, ownerUserId: Session.UserId)).ToList();
-            _instincts = (await MemoryStore.LoadInstinctsAsync(ownerUserId: Session.UserId)).ToList();
-            _summaries = (await MemoryStore.LoadSummariesAsync(Project, maxCount: 20, ownerUserId: Session.UserId)).ToList();
-            if (!string.IsNullOrEmpty(_workspaceId))
-                _workspaceMemories = (await WorkspaceService.ListMemoryAsync(_workspaceId!, viewerUserId: Session.UserId)).ToList();
+            var req = PageRequest.ForPage(_page, _pageSize, _query);
+            var uid = Session.UserId;
+            switch (_tab)
+            {
+                case "patterns":
+                {
+                    var r = await MemoryStore.PagePatternsAsync(Project, req, uid);
+                    _total = r.Total;
+                    _rows = r.Items.Select(p => new Row(p.Pattern, $"{p.Confidence * 100:F0}%",
+                        [p.CreatedAt.LocalDateTime.ToString("d")], null, () => DeletePattern(p))).ToList();
+                    break;
+                }
+                case "instincts":
+                {
+                    var r = await MemoryStore.PageInstinctsAsync(req, uid);
+                    _total = r.Total;
+                    _rows = r.Items.Select(i => new Row($"When: {i.Trigger}\nThen: {i.Action}", $"{i.Confidence * 100:F0}%",
+                        [i.CreatedAt.LocalDateTime.ToString("d")], null, () => DeleteInstinct(i))).ToList();
+                    break;
+                }
+                case "summaries":
+                {
+                    var r = await MemoryStore.PageSummariesAsync(Project, req, uid);
+                    _total = r.Total;
+                    _rows = r.Items.Select(x => new Row(x.SessionId[..Math.Min(12, x.SessionId.Length)], x.Outcome.ToString(),
+                        [$"{x.TurnCount} turns", $"{x.ToolsUsed.Count} tools", x.StartedAt.LocalDateTime.ToString("g")],
+                        x.Tasks.Count > 0 ? string.Join("; ", x.Tasks.Take(3)) : null, null)).ToList();
+                    break;
+                }
+                default:
+                {
+                    if (string.IsNullOrEmpty(_workspaceId)) { _total = 0; _rows = []; break; }
+                    var r = await WorkspaceService.PageMemoryAsync(_workspaceId!, req, viewerUserId: uid);
+                    _total = r.Total;
+                    _rows = r.Items.Select(m => new Row(m.Content, m.IsPrivate ? "Private" : "Shared",
+                        [m.CreatedAt.LocalDateTime.ToString("d")], null, () => DeleteWorkspaceMemory(m))).ToList();
+                    break;
+                }
+            }
+            // A delete can leave the current page past the end; step back.
+            if (_rows.Count == 0 && _total > 0 && _page > 1) { _page--; await LoadAsync(); return; }
         }
         catch (Exception ex)
         {
@@ -251,7 +236,8 @@
             });
             _newMemoryText = string.Empty;
             _status = "Memory saved.";
-            _workspaceMemories = (await WorkspaceService.ListMemoryAsync(_workspaceId!, viewerUserId: Session.UserId)).ToList();
+            _page = 1;
+            await LoadAsync();
         }
         catch (Exception ex) { _status = $"Failed to save: {ex.Message}"; }
     }
@@ -261,8 +247,8 @@
         try
         {
             await MemoryStore.RemovePatternAsync(pattern.Id, pattern.Project);
-            _patterns.Remove(pattern);
             _status = "Pattern deleted.";
+            await LoadAsync();
         }
         catch (Exception ex) { _status = $"Delete failed: {ex.Message}"; }
     }
@@ -272,8 +258,8 @@
         try
         {
             await MemoryStore.RemoveInstinctAsync(instinct.Id);
-            _instincts.Remove(instinct);
             _status = "Instinct deleted.";
+            await LoadAsync();
         }
         catch (Exception ex) { _status = $"Delete failed: {ex.Message}"; }
     }
@@ -283,12 +269,10 @@
         try
         {
             await WorkspaceService.DeleteMemoryAsync(entry.MemoryId);
-            _workspaceMemories.Remove(entry);
             _status = "Memory deleted.";
+            await LoadAsync();
         }
         catch (Exception ex) { _status = $"Delete failed: {ex.Message}"; }
     }
 
-    private static string ConfidenceClass(double c)
-        => c >= 0.7 ? "high" : c >= 0.4 ? "medium" : "low";
 }
