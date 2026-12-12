@@ -36,16 +36,62 @@ public partial class ArtifactsViewModel : ViewModelBase
     public bool IsSelectedFolder => SelectedArtifact?.IsFolder ?? false;
     public bool IsSelectedFile => !(SelectedArtifact?.IsFolder ?? false);
 
+    /// <summary>The artifacts on the current page (after search and chip).</summary>
     public ObservableCollection<ArtifactItemViewModel> FilteredArtifacts { get; } = [];
+
+    /// <summary>Phase 153 - All / Runs (folders) / Files chips with counts.</summary>
+    public ObservableCollection<GalleryChip> Chips { get; } = [];
+
+    public GalleryPaging Paging { get; } = new() { Noun = "artifacts" };
+
+    [ObservableProperty]
+    private bool _isDrawerOpen;
+
+    [ObservableProperty]
+    private bool _isEmpty;
+
+    [ObservableProperty]
+    private string _subtitle = string.Empty;
+
+    private string _category = "all";
+
+    public string DrawerTitle => SelectedArtifact is null
+        ? string.Empty
+        : SelectedArtifact.IsFolder ? SelectedArtifact.FolderDisplayName : SelectedArtifact.FileName;
+
+    public string DrawerSubtitle => SelectedArtifact is null ? string.Empty
+        : SelectedArtifact.IsFolder ? $"{SelectedArtifact.FolderFiles.Count} files - {SelectedArtifact.SizeDisplay}"
+        : SelectedArtifact.Path;
 
     public ArtifactsViewModel(IArtifactStore store)
     {
         _store = store;
+        Paging.Changed += (_, _) => ApplyFilter(resetPage: false);
         _ = LoadAsync();
     }
 
     [RelayCommand]
-    private void SelectArtifact(ArtifactItemViewModel artifact) => SelectedArtifact = artifact;
+    private void SelectArtifact(ArtifactItemViewModel artifact)
+    {
+        SelectedArtifact = artifact;
+        IsDrawerOpen = artifact is not null;
+    }
+
+    [RelayCommand]
+    private void CloseDrawer()
+    {
+        IsDrawerOpen = false;
+        SelectedArtifact = null;
+    }
+
+    [RelayCommand]
+    private void SelectChip(GalleryChip chip)
+    {
+        if (chip is null) return;
+        _category = chip.Key;
+        foreach (var c in Chips) c.IsSelected = c.Key == chip.Key;
+        ApplyFilter(resetPage: true);
+    }
 
     [RelayCommand(CanExecute = nameof(CanDownloadRunZip))]
     private async Task DownloadRunZipAsync()
@@ -57,7 +103,9 @@ public partial class ArtifactsViewModel : ViewModelBase
         // WorkspaceId and ProjectId already hold the raw segment names (may include __name suffix)
         var runDir = Path.GetFullPath(Path.Combine(root,
             SelectedArtifact.WorkspaceId,
+            "projects",
             SelectedArtifact.ProjectId,
+            "artifacts",
             SelectedArtifact.RunId));
         if (!Directory.Exists(runDir)) return;
 
@@ -96,7 +144,9 @@ public partial class ArtifactsViewModel : ViewModelBase
 
         var runDir = Path.GetFullPath(Path.Combine(root,
             SelectedArtifact.WorkspaceId,
+            "projects",
             SelectedArtifact.ProjectId,
+            "artifacts",
             SelectedArtifact.RunId));
 
         if (!Directory.Exists(runDir)) return;
@@ -133,13 +183,17 @@ public partial class ArtifactsViewModel : ViewModelBase
                     var relativePath = Path.GetRelativePath(root, file).Replace('\\', '/');
                     var info = new FileInfo(file);
 
+                    // Layout (LocalArtifactStore): {ws}/projects/{project}/artifacts/{run}/{file...}
                     var segments = relativePath.Split('/');
-                    if (segments.Length < 4) continue;
+                    if (segments.Length < 6
+                        || !string.Equals(segments[1], "projects", StringComparison.Ordinal)
+                        || !string.Equals(segments[3], "artifacts", StringComparison.Ordinal))
+                        continue;
 
                     var workspaceId = segments[0];
-                    var projectId = segments[1];
-                    var runId = segments[2];
-                    var artifactPath = string.Join('/', segments[3..]);
+                    var projectId = segments[2];
+                    var runId = segments[4];
+                    var artifactPath = string.Join('/', segments[5..]);
 
                     rawItems.Add(new ArtifactItemViewModel
                     {
@@ -207,18 +261,26 @@ public partial class ArtifactsViewModel : ViewModelBase
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 TotalCount = _allArtifacts.Count;
-                ApplyFilter();
+                Subtitle = $"{TotalCount} artifacts - files your agents and chats produced";
+                Chips.Clear();
+                Chips.Add(new GalleryChip("all", "All", _allArtifacts.Count));
+                Chips.Add(new GalleryChip("runs", "Runs", _allArtifacts.Count(a => a.IsFolder)));
+                Chips.Add(new GalleryChip("files", "Files", _allArtifacts.Count(a => !a.IsFolder)));
+                foreach (var c in Chips) c.IsSelected = c.Key == _category;
+                ApplyFilter(resetPage: false);
                 IsLoading = false;
             });
         }
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value) => ApplyFilter(resetPage: true);
 
     partial void OnSelectedArtifactChanged(ArtifactItemViewModel? value)
     {
         OnPropertyChanged(nameof(IsSelectedFolder));
         OnPropertyChanged(nameof(IsSelectedFile));
+        OnPropertyChanged(nameof(DrawerTitle));
+        OnPropertyChanged(nameof(DrawerSubtitle));
         OpenRunFolderCommand.NotifyCanExecuteChanged();
         DownloadRunZipCommand.NotifyCanExecuteChanged();
 
@@ -313,13 +375,14 @@ public partial class ArtifactsViewModel : ViewModelBase
         });
     }
 
-    private void ApplyFilter()
+    private void ApplyFilter(bool resetPage)
     {
-        FilteredArtifacts.Clear();
         var query = SearchText.Trim();
-
+        var matched = new List<ArtifactItemViewModel>();
         foreach (var artifact in _allArtifacts)
         {
+            if (_category == "runs" && !artifact.IsFolder) continue;
+            if (_category == "files" && artifact.IsFolder) continue;
             if (query.Length > 0)
             {
                 bool match = artifact.IsFolder
@@ -333,8 +396,13 @@ public partial class ArtifactsViewModel : ViewModelBase
                 if (!match) continue;
             }
 
-            FilteredArtifacts.Add(artifact);
+            matched.Add(artifact);
         }
+
+        Paging.SetTotal(matched.Count, resetPage);
+        FilteredArtifacts.Clear();
+        foreach (var a in Paging.Slice(matched)) FilteredArtifacts.Add(a);
+        IsEmpty = matched.Count == 0;
     }
 
     private static string SanitizeForFilename(string name)
