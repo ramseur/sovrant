@@ -25,19 +25,43 @@ public partial class ToolsViewModel : ViewModelBase
     [ObservableProperty]
     private string _detailMarkdown = string.Empty;
 
+    /// <summary>The tools on the current page (after search).</summary>
     public ObservableCollection<ToolItemViewModel> FilteredTools { get; } = [];
+
+    public GalleryPaging Paging { get; } = new() { Noun = "tools" };
+
+    [ObservableProperty]
+    private bool _isDrawerOpen;
+
+    [ObservableProperty]
+    private bool _isEmpty;
+
+    [ObservableProperty]
+    private string _subtitle = string.Empty;
 
     public ToolsViewModel(IToolRegistry registry)
     {
         _registry = registry;
+        Paging.Changed += (_, _) => ApplyFilter(resetPage: false);
         LoadTools();
+    }
+
+    [RelayCommand]
+    private void CloseDrawer()
+    {
+        IsDrawerOpen = false;
+        SelectedTool = null;
     }
 
     [RelayCommand]
     private void Refresh() => LoadTools();
 
     [RelayCommand]
-    private void SelectTool(ToolItemViewModel tool) => SelectedTool = tool;
+    private void SelectTool(ToolItemViewModel tool)
+    {
+        SelectedTool = tool;
+        IsDrawerOpen = tool is not null;
+    }
 
     private void LoadTools()
     {
@@ -55,32 +79,28 @@ public partial class ToolsViewModel : ViewModelBase
         }
 
         TotalCount = _allTools.Count;
-        ApplyFilter();
+        Subtitle = $"{TotalCount} tools registered";
+        ApplyFilter(resetPage: false);
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value) => ApplyFilter(resetPage: true);
 
     partial void OnSelectedToolChanged(ToolItemViewModel? value)
     {
         DetailMarkdown = value is null ? string.Empty : BuildToolMarkdown(value);
     }
 
-    private void ApplyFilter()
+    private void ApplyFilter(bool resetPage)
     {
-        FilteredTools.Clear();
         var query = SearchText.Trim();
+        var matched = _allTools.Where(tool => query.Length == 0
+            || tool.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+            || tool.Description.Contains(query, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        foreach (var tool in _allTools)
-        {
-            if (query.Length > 0
-                && !tool.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-                && !tool.Description.Contains(query, StringComparison.OrdinalIgnoreCase))
-            {
-                continue;
-            }
-
-            FilteredTools.Add(tool);
-        }
+        Paging.SetTotal(matched.Count, resetPage);
+        FilteredTools.Clear();
+        foreach (var tool in Paging.Slice(matched)) FilteredTools.Add(tool);
+        IsEmpty = matched.Count == 0;
     }
 
     private static string BuildToolMarkdown(ToolItemViewModel tool)

@@ -4660,7 +4660,10 @@ The user pages (Knowledge especially) use a list-and-detail split that suits dev
 - **Left as list-and-detail on purpose for now:** Platform Integrations (`Integrations.razor`, 1,271 lines) - its quick-connect and OAuth flows need a provider account to test, so the rewrite waits until it can be exercised.
 - **Checked in a running Web app (2026-12-12):** the dark and light themes on History, Skills, Users and Memory, and a 720px window on History and Skills (History hides its Kind and Project columns and scrolls sideways rather than clipping). **Not checked:** the member (non-admin) view, the Documents PDF preview.
 - **Paging, decided:** Documents, Tools, Skills and the other Knowledge galleries list registries that are loaded once and cached (a few dozen to a few hundred items), so the gallery pages them in memory. Server-side paging is for lists that grow without bound: Memory and History.
-- **Not started:** all of Desktop.
+### Desktop status (2026-12-12)
+- **Built:** the shared Avalonia pieces in `Controls/` and `Themes/SovrantPatterns.axaml`: `GalleryView` (header, search, chips with counts, responsive card grid, pager, side drawer), `SideDrawer` (Esc, close button and scrim all close it), `GalleryPager`, `AutoGridPanel`, `GalleryPaging` (page, size, total, range text, numbered buttons) and the chip, card, meta-chip and button styles. **Converted:** Skills (with the editor inside the drawer) and Tools.
+- **Checked in a running window:** Desktop was built and launched against a scratch database and driven with UI Automation; screenshots of Skills (grid, drawer, editor) and Tools (drawer with the parameter table) match the Web layout.
+- **Not yet converted:** Code Templates, Documents, Artifacts, Memory, Agents, Orchestration, Workflows, Users, Providers, Workspaces, Governance, Trust Boundary, Diagnostics, Integrations, and the Phase 154 History page, rail kind icons and project Sessions tab. The wide tabbed drawer (`Rich`) and the settings grid with a save bar are not built yet.
 - Users search and paging are client-side (the user list is small); Memory pages in SQL.
 
 ### Cautions
