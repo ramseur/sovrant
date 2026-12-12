@@ -2,20 +2,15 @@
 @using Sovrant.Api.Routing
 @using Sovrant.Runtime.Config
 @using Sovrant.Web.Services
+@using Sovrant.Web.Components.Shared
 @using System.Reflection
 @using System.Runtime.InteropServices
 @inject WebSessionService Session
 @inject NavigationManager Nav
 
-<div class="diagnostics-page">
-    <div class="diag-header">
-        <h1>Diagnostics</h1>
-        <button class="btn-outline" @onclick="RunAllChecksAsync" disabled="@_isRunning">
-            @(_isRunning ? "Running..." : "Re-run checks")
-        </button>
-    </div>
-
-    <h2>System Info</h2>
+<SettingsPage Title="Diagnostics" Subtitle="@Summary" OnRefresh="RunAllChecksAsync">
+    <section class="scard sfull">
+    <h2>System info</h2>
     <div class="info-grid">
         <div class="info-item">
             <div class="info-label">Runtime Version</div>
@@ -55,7 +50,10 @@
         </div>
     </div>
 
-    <h2>Health Checks</h2>
+    </section>
+
+    <section class="scard">
+    <h2>Health checks</h2>
     <div class="health-list">
         @foreach (var check in _healthChecks)
         {
@@ -71,7 +69,10 @@
         }
     </div>
 
-    <h2>Provider Health</h2>
+    </section>
+
+    <section class="scard">
+    <h2>Provider health</h2>
     @if (_providers.Count > 0)
     {
         <table class="provider-table">
@@ -108,6 +109,9 @@
         <p class="text-secondary">No providers configured.</p>
     }
 
+    </section>
+
+    <section class="scard sfull">
     <h2>Paths</h2>
     <div class="info-grid">
         <div class="info-item">
@@ -123,7 +127,8 @@
             <div class="info-value">@_logDir</div>
         </div>
     </div>
-</div>
+    </section>
+</SettingsPage>
 
 @code {
     [Inject] private SovrantConfig Config { get; set; } = default!;
@@ -132,6 +137,13 @@
     [Inject] private IHttpClientFactory HttpFactory { get; set; } = default!;
 
     private bool _isRunning;
+
+    private string Summary =>
+        _isRunning ? "Running checks…"
+        : _healthChecks.Count == 0 ? "Checks have not run yet."
+        : $"{_healthChecks.Count(c => c.Status == "PASS")} of {_healthChecks.Count} checks passing"
+          + (_healthChecks.Any(c => c.Status == "FAIL") ? $" · {_healthChecks.Count(c => c.Status == "FAIL")} failing" : "")
+          + (_healthChecks.Any(c => c.Status == "WARN") ? $" · {_healthChecks.Count(c => c.Status == "WARN")} warning" : "");
 
     private string _runtimeVersion = string.Empty;
     private string _dotNetVersion = string.Empty;

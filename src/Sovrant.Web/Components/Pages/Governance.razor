@@ -2,20 +2,17 @@
 @using Sovrant.Runtime.Governance
 @using Sovrant.Runtime.Workspaces
 @using Sovrant.Web.Services
+@using Sovrant.Web.Components.Shared
 @inject IWorkspaceSettingsStore SettingsStore
 @inject LiveSettingsRegistry LiveSettings
 @inject WebSessionService Session
 @inject NavigationManager Nav
 
-<div class="settings-page">
-    <h1>Governance</h1>
-
-    @if (!string.IsNullOrEmpty(_status))
-    {
-        <div class="status-message">@_status</div>
-    }
-
-    <!-- Level + Audit card -->
+<SettingsPage Title="Governance" Subtitle="What agents may do in this workspace. Changes apply to everyone once saved."
+              Status="@_status" Dirty="IsDirty" DirtyNote="they apply to everyone in this workspace once saved."
+              OnSave="SaveConfigAsync" OnDiscard="Discard" SaveLabel="Save configuration">
+    <section class="scard sfull">
+        <h2>Level and tools</h2>
     <div class="gov-card">
         <div class="gov-field-row">
             <div>
@@ -64,9 +61,10 @@
             </label>
         </div>
     </div>
+    </section>
 
-    <!-- Blocked Commands -->
-    <h2>Blocked Commands</h2>
+    <section class="scard">
+    <h2>Blocked commands</h2>
     <EnvLockNote Variable="@Lock(Sovrant.Runtime.Workspaces.WorkspaceSettingsKeys.GovernanceBlockedCommands)" />
     <div class="input-group input-group-tight">
         <input type="text" @bind="_newBlockedCmd" placeholder="e.g. rm -rf /" disabled="@Locked(Sovrant.Runtime.Workspaces.WorkspaceSettingsKeys.GovernanceBlockedCommands)" />
@@ -84,8 +82,10 @@
         </div>
     }
 
-    <!-- Protected Files -->
-    <h2 class="mt-16">Protected Files</h2>
+    </section>
+
+    <section class="scard">
+    <h2>Protected files</h2>
     <EnvLockNote Variable="@Lock(Sovrant.Runtime.Workspaces.WorkspaceSettingsKeys.GovernanceProtectedFiles)" />
     <div class="input-group input-group-tight">
         <input type="text" @bind="_newProtectedFile" placeholder="e.g. .env, credentials.json" disabled="@Locked(Sovrant.Runtime.Workspaces.WorkspaceSettingsKeys.GovernanceProtectedFiles)" />
@@ -103,8 +103,10 @@
         </div>
     }
 
-    <!-- Secret Patterns -->
-    <h2 class="mt-16">Secret Detection Patterns</h2>
+    </section>
+
+    <section class="scard sfull">
+    <h2>Secret detection patterns</h2>
     <EnvLockNote Variable="@Lock(Sovrant.Runtime.Workspaces.WorkspaceSettingsKeys.GovernanceSecretPatterns)" />
     <div class="input-group input-group-tight">
         <input type="text" @bind="_newSecretPattern" placeholder="e.g. sk-[a-zA-Z0-9]+" disabled="@Locked(Sovrant.Runtime.Workspaces.WorkspaceSettingsKeys.GovernanceSecretPatterns)" />
@@ -122,9 +124,8 @@
         </div>
     }
 
-    <button class="btn-primary" style="max-width:200px;margin-top:20px;" @onclick="SaveConfigAsync">Save Configuration</button>
-    <p class="text-muted text-sm">Stored in the workspace settings database.</p>
-</div>
+    </section>
+</SettingsPage>
 
 @code {
     private string _level = "standard";
@@ -146,6 +147,18 @@
     protected override void OnInitialized()
     {
         if (!Session.IsAdmin) { Nav.NavigateTo("/", forceLoad: false); return; }
+        Load();
+    }
+
+    private string _baseline = string.Empty;
+    private string Snapshot() => string.Join("\u001f", _level, _auditLog, _memberFileTools, _hostFileTools,
+        string.Join("\u001e", _blockedCommands), string.Join("\u001e", _protectedFiles), string.Join("\u001e", _secretPatterns));
+    private bool IsDirty => _baseline.Length > 0 && Snapshot() != _baseline;
+
+    private void Discard() { Load(); _status = string.Empty; }
+
+    private void Load()
+    {
         var config = GovernanceConfig.Load(SettingsStore);
         _level = config.GovernanceLevelName;
         _auditLog = config.AuditLog;
@@ -154,6 +167,7 @@
         _blockedCommands = [.. config.BlockedCommands];
         _protectedFiles = [.. config.ProtectedFiles];
         _secretPatterns = [.. config.SecretPatterns];
+        _baseline = Snapshot();
     }
 
     private void AddBlockedCommand()
@@ -194,6 +208,7 @@
 
             await config.SaveToStoreAsync(SettingsStore);
             LiveSettings.ReloadAll();
+            _baseline = Snapshot();
             _status = "Governance config saved.";
         }
         catch (Exception ex) { _status = $"Save failed: {ex.Message}"; }

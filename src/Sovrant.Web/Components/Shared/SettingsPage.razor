@@ -1,0 +1,40 @@
+@* Phase 153 - the shared settings screen: header, a two-column grid of cards, and a sticky save bar that appears only
+   while something is unsaved. The page says what "unsaved" means (Dirty) and what Save / Discard do. *@
+<PageHeader Title="@Title" Subtitle="@Subtitle" OnRefresh="OnRefresh" Actions="HeaderActions" />
+
+<div class="spage">
+    <div class="sgrid">
+        @if (!string.IsNullOrEmpty(Status))
+        {
+            <div class="status-message sfull">@Status</div>
+        }
+        @ChildContent
+    </div>
+    @if (Dirty)
+    {
+        <div class="sbar" role="region" aria-label="Unsaved changes">
+            <span><b>Unsaved changes</b>@(string.IsNullOrEmpty(DirtyNote) ? "" : " - " + DirtyNote)</span>
+            <span class="sp"></span>
+            <button type="button" class="btn-outline" @onclick="OnDiscard">Discard</button>
+            <button type="button" class="btn-primary" @onclick="OnSave">@SaveLabel</button>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = string.Empty;
+    [Parameter] public string? Subtitle { get; set; }
+    [Parameter] public RenderFragment? HeaderActions { get; set; }
+    [Parameter] public EventCallback OnRefresh { get; set; }
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>A line of feedback (saved, failed) shown above the cards.</summary>
+    [Parameter] public string? Status { get; set; }
+
+    /// <summary>True while there are unsaved edits; shows the save bar.</summary>
+    [Parameter] public bool Dirty { get; set; }
+    [Parameter] public string? DirtyNote { get; set; }
+    [Parameter] public string SaveLabel { get; set; } = "Save changes";
+    [Parameter] public EventCallback OnSave { get; set; }
+    [Parameter] public EventCallback OnDiscard { get; set; }
+}

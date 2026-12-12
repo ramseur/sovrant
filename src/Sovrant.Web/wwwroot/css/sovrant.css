@@ -4843,3 +4843,17 @@ h1:focus, h1[tabindex="-1"]:focus { outline: none; }
 .gdbody .field-input:focus, .gdbody .field-select:focus { outline: none; border-color: var(--brand-primary); }
 .gdbody .editor-actions { display: flex; gap: 8px; }
 .gdbody .editor-actions button { width: auto; }
+
+/* Phase 153: settings pages - a two-column card grid and the sticky save bar. */
+.spage { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.sgrid { flex: 1; min-height: 0; overflow: auto; padding: 2px 22px 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-content: start; }
+@media (max-width: 1100px) { .sgrid { grid-template-columns: minmax(0, 1fr); } }
+.sfull { grid-column: 1 / -1; }
+.scard { border: 1px solid var(--surface-border); border-radius: 12px; background: var(--surface-card); padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.scard > h2 { font-size: 14px; margin: 0; font-weight: 600; }
+.scard > .sdesc { font-size: 12px; color: var(--text-muted); margin: -4px 0 0; }
+.scard.sfull { grid-column: 1 / -1; }
+.scard .gov-card { border: none; padding: 0; background: transparent; }
+.sbar { position: sticky; bottom: 0; flex-shrink: 0; display: flex; align-items: center; gap: 10px; padding: 12px 22px; border-top: 1px solid var(--surface-border); background: var(--surface-card); box-shadow: 0 -6px 18px rgba(0, 0, 0, .08); font-size: 12.5px; color: var(--text-secondary); }
+.sbar .sp { flex: 1; }
+.sbar button { width: auto; }
