@@ -6,6 +6,7 @@
 @using Sovrant.Runtime.Workspaces
 @using Sovrant.Web.Services
 @using Sovrant.Web.Components.Shared
+@using Sovrant.Api.Ui
 
 @inject IUserService UserService
 @inject IWorkspaceService WorkspaceService
@@ -170,40 +171,33 @@
         }
         else
         {
-            <div class="memory-list">
+            <div class="ggrid" style="padding:0">
                 @foreach (var w in TeamWorkspaces)
                 {
-                    <div class="memory-card">
-                        <div class="memory-content">
-                            <div class="memory-text">
-                                <strong>@w.Name</strong>
-                                <span class="outcome-badge @(w.Type == WorkspaceType.Personal ? "success" : "unknown")">@w.Type</span>
-                            </div>
-                            <div class="memory-meta">
-                                <span class="text-muted text-sm">@w.Slug</span>
-                                <span class="text-muted text-sm">@w.CreatedAt.LocalDateTime.ToString("d")</span>
+                    <div class="gcard" style="cursor:default;min-height:0">
+                        <div class="gtop">
+                            <span class="gic"><SovrantIcon Name="@IconNames.Workspace" StrokeWidth="2" /></span>
+                            <div class="gtt">
+                                <div class="gnm">@w.Name</div>
+                                <div class="gsub">@w.Slug</div>
                             </div>
                         </div>
-                        <div class="memory-actions">
-                            <button class="btn btn-sm btn-primary" @onclick="() => ToggleConfigureWorkspace(w)">Configure</button>
-                            @if (w.Type != WorkspaceType.Personal)
-                            {
-                                <button class="btn btn-sm btn-danger" @onclick="() => RequestDeleteWorkspace(w)">Delete</button>
-                            }
+                        <div class="gmeta">
+                            <span class="gm">@w.Type</span>
+                            <span class="gm">created @w.CreatedAt.LocalDateTime.ToString("d")</span>
+                            @if (w.Type != WorkspaceType.Personal) { <button class="gdel" @onclick="() => RequestDeleteWorkspace(w)">Delete</button> }
                         </div>
+                        <div><button class="btn btn-sm btn-primary" @onclick="() => ToggleConfigureWorkspace(w)">Configure</button></div>
                     </div>
                 }
             </div>
         }
 
+        <SideDrawer Open="_configWorkspace is not null" Title="@(_configWorkspace is null ? "" : "Configure: " + _configWorkspace.Name)"
+                    Subtitle="@(_configWorkspace?.Type.ToString())" Icon="@IconNames.Workspace" Rich="true" OnClose="CloseConfig">
         @if (_configWorkspace is not null)
         {
-            <div class="admin-config-panel">
-                <div class="config-panel-header">
-                    <h4>Configure: @_configWorkspace.Name</h4>
-                    <button class="btn btn-sm" @onclick="() => _configWorkspace = null"><SovrantIcon Name="@IconNames.Close" Size="13" Class="icon-inline icon-lead" />Close</button>
-                </div>
-
+            <div class="admin-config-panel" style="border:none;padding:0;background:transparent">
                 <h5>General Settings</h5>
                 <div class="form-group">
                     <label>Max Output Tokens</label>
@@ -317,6 +311,7 @@
                 }
             </div>
         }
+        </SideDrawer>
     </div>
     }
 </div>
@@ -327,6 +322,7 @@
     [SupplyParameterFromQuery(Name = "tab")] public string? TabParam { get; set; }
 
     private string _tab = "models";
+    private void CloseConfig() => _configWorkspace = null;
     private static readonly IReadOnlyList<TabStrip.TabItem> WsTabs = [new("models", "Models & integrations"), new("members", "Members & admin")];
 
     protected override void OnParametersSet()
