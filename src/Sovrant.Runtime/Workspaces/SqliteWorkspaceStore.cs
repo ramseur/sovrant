@@ -1,3 +1,4 @@
+using Sovrant.Runtime.Paging;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Security.Cryptography;
@@ -531,6 +532,68 @@ internal sealed class SqliteWorkspaceStore(ISqliteConnectionFactory connectionFa
             });
         }
         return results;
+    }
+
+    public async Task<PagedResult<WorkspaceMemoryEntry>> PageMemoryAsync(
+        string workspaceId, PageRequest page, string? layer = null, string? viewerUserId = null, CancellationToken ct = default)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        using var connection = connectionFactory.CreateConnection();
+        var where = new List<string> { "workspace_id = $wid" };
+        if (layer is not null) where.Add("layer = $layer");
+        if (viewerUserId is not null) where.Add("(is_private = 0 OR owner_user_id = $uid)");
+        if (page.SafeSearch is not null) where.Add("content LIKE $q ESCAPE '\\'");
+        var filter = string.Join(" AND ", where);
+
+        void Bind(Microsoft.Data.Sqlite.SqliteCommand c)
+        {
+            c.Parameters.AddWithValue("$wid", workspaceId);
+            if (layer is not null) c.Parameters.AddWithValue("$layer", layer);
+            if (viewerUserId is not null) c.Parameters.AddWithValue("$uid", viewerUserId);
+            if (page.SafeSearch is not null) c.Parameters.AddWithValue("$q", SqlLike.Contains(page.SafeSearch));
+        }
+
+        int total;
+        using (var count = connection.CreateCommand())
+        {
+#pragma warning disable CA2100 // fixed fragments only; every value is a bound parameter
+            count.CommandText = $"SELECT COUNT(*) FROM workspace_memory WHERE {filter}";
+#pragma warning restore CA2100
+            Bind(count);
+            total = Convert.ToInt32(await count.ExecuteScalarAsync(ct).ConfigureAwait(false), System.Globalization.CultureInfo.InvariantCulture);
+        }
+
+        using var cmd = connection.CreateCommand();
+#pragma warning disable CA2100
+        cmd.CommandText = $"""
+            SELECT memory_id, workspace_id, layer, content, confidence, project_id, owner_user_id, is_private, created_at, updated_at
+            FROM workspace_memory WHERE {filter}
+            ORDER BY updated_at DESC LIMIT $limit OFFSET $offset
+            """;
+#pragma warning restore CA2100
+        Bind(cmd);
+        cmd.Parameters.AddWithValue("$limit", page.SafeLimit);
+        cmd.Parameters.AddWithValue("$offset", page.SafeOffset);
+
+        using var reader = await cmd.ExecuteReaderAsync(ct).ConfigureAwait(false);
+        var items = new List<WorkspaceMemoryEntry>();
+        while (await reader.ReadAsync(ct).ConfigureAwait(false))
+        {
+            items.Add(new WorkspaceMemoryEntry
+            {
+                MemoryId = reader.GetString(0),
+                WorkspaceId = reader.GetString(1),
+                Layer = reader.GetString(2),
+                Content = reader.GetString(3),
+                Confidence = await reader.IsDBNullAsync(4, ct).ConfigureAwait(false) ? null : reader.GetDouble(4),
+                ProjectId = await reader.IsDBNullAsync(5, ct).ConfigureAwait(false) ? null : reader.GetString(5),
+                OwnerUserId = reader.GetString(6),
+                IsPrivate = reader.GetInt32(7) != 0,
+                CreatedAt = ParseTs(reader.GetString(8)),
+                UpdatedAt = ParseTs(reader.GetString(9)),
+            });
+        }
+        return new PagedResult<WorkspaceMemoryEntry>(items, total);
     }
 
     public async Task SaveMemoryAsync(WorkspaceMemoryEntry entry, CancellationToken ct = default)

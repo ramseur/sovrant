@@ -1,3 +1,4 @@
+using Sovrant.Runtime.Paging;
 namespace Sovrant.Runtime.Workspaces;
 
 /// <summary>
@@ -80,6 +81,15 @@ public interface IWorkspaceService
     /// <summary>Lists workspace-scoped memory entries.</summary>
     /// <param name="viewerUserId">When set, returns public entries plus private entries owned by this user. Pass null to return all (admin).</param>
     Task<IReadOnlyList<WorkspaceMemoryEntry>> ListMemoryAsync(string workspaceId, string? layer = null, string? viewerUserId = null, CancellationToken ct = default);
+
+    /// <summary>
+    /// Phase 153 — one page of workspace memory, newest first, with the total that match
+    /// <see cref="PageRequest.Search"/>. Same visibility rule as <see cref="ListMemoryAsync"/>. The SQL store pages and
+    /// counts in the query; the default lists everything and slices.
+    /// </summary>
+    async Task<PagedResult<WorkspaceMemoryEntry>> PageMemoryAsync(string workspaceId, PageRequest page, string? layer = null, string? viewerUserId = null, CancellationToken ct = default) =>
+        PagedResult<WorkspaceMemoryEntry>.FromList(
+            await ListMemoryAsync(workspaceId, layer, viewerUserId, ct).ConfigureAwait(false), page, m => m.Content);
 
     /// <summary>Saves a workspace memory entry.</summary>
     Task SaveMemoryAsync(WorkspaceMemoryEntry entry, CancellationToken ct = default);

@@ -1,3 +1,4 @@
+using Sovrant.Runtime.Paging;
 namespace Sovrant.Runtime.Memory;
 
 /// <summary>
@@ -45,4 +46,21 @@ public interface IMemoryStore
 
     /// <summary>Prunes all instincts below the threshold. Returns the number pruned.</summary>
     Task<int> PruneInstinctsAsync(double threshold = Instinct.PruneThreshold, CancellationToken ct = default);
+
+    // ── Phase 153: paged reads for the Memory screen ────────────────────────────
+
+    /// <summary>
+    /// One page of learned patterns for <paramref name="project"/>, most confident first, with the total that match
+    /// <see cref="PageRequest.Search"/>. The SQL store pages and counts in the query; the default loads everything and slices.
+    /// </summary>
+    async Task<PagedResult<LearnedPattern>> PagePatternsAsync(string project, PageRequest page, string? ownerUserId = null, CancellationToken ct = default) =>
+        PagedResult<LearnedPattern>.FromList(await LoadPatternsAsync(project, ownerUserId, ct).ConfigureAwait(false), page, p => p.Pattern);
+
+    /// <summary>One page of instincts, most confident first, with the total that match the search.</summary>
+    async Task<PagedResult<Instinct>> PageInstinctsAsync(PageRequest page, string? ownerUserId = null, CancellationToken ct = default) =>
+        PagedResult<Instinct>.FromList(await LoadInstinctsAsync(Instinct.PruneThreshold, ownerUserId, ct).ConfigureAwait(false), page, i => $"{i.Trigger} {i.Action}");
+
+    /// <summary>One page of session summaries for <paramref name="project"/>, newest first, with the total that match the search.</summary>
+    async Task<PagedResult<SessionSummary>> PageSummariesAsync(string project, PageRequest page, string? ownerUserId = null, CancellationToken ct = default) =>
+        PagedResult<SessionSummary>.FromList(await LoadSummariesAsync(project, int.MaxValue, ownerUserId, ct).ConfigureAwait(false), page, x => $"{x.SessionId} {string.Join(' ', x.Tasks)}");
 }
