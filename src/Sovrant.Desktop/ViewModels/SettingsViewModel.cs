@@ -460,6 +460,7 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private async Task AddProviderAsync()
     {
+        if (!_sidebar.CanManageProviders) { StatusMessage = "Only admins can add providers."; return; }
         if (string.IsNullOrWhiteSpace(ApiKey) && !IsLocalProvider(SelectedProvider))
         {
             StatusMessage = "Please enter an API key.";
@@ -594,6 +595,7 @@ public partial class SettingsViewModel : ViewModelBase
     [RelayCommand]
     private async Task DeleteProfileAsync(ProviderProfile profile)
     {
+        if (!_sidebar.CanManageProviders) { StatusMessage = "Only admins can remove providers."; return; }
         await _profileStore.DeleteAsync(profile.ProfileId);
         await _credentials.DeleteAsync(profile.CredentialId);
         SavedProfiles.Remove(profile);

@@ -4488,7 +4488,7 @@ h1:focus, h1[tabindex="-1"]:focus { outline: none; }
 .run-ctx-spacer { flex: 1; }
 
 /* ── Phase 149 — Chat | Agents toggle, New chat row, project tree, project dialogs (see docs/design/web.html) ── */
-.rail-mode { display: flex; gap: 2px; margin: 8px 18px 0 10px; padding: 2px; border-radius: 9px; background: var(--surface-hover); flex-shrink: 0; }
+.rail-mode { display: flex; gap: 2px; margin: 8px 18px 10px 10px; padding: 2px; border-radius: 9px; background: var(--surface-hover); flex-shrink: 0; }
 .rail-mode-btn {
     flex: 1; height: 28px; border: none; border-radius: 7px; background: transparent; color: var(--text-secondary);
     font: inherit; font-size: 12.5px; font-weight: 600; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px;

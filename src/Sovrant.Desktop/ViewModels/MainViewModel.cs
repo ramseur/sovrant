@@ -106,6 +106,7 @@ public partial class MainViewModel : ViewModelBase
         _currentPage = dashboard;
         dashboard.RowSelected += OnDashboardRowSelected;
 
+        sidebar.CanManageProviders = principal.IsAdmin;
         sidebar.NavigationRequested += OnNavigationRequested;
         commandPalette.TargetProvider = sidebar.PaletteTargets;
         commandPalette.TargetChosen += OnPaletteTargetChosen;
@@ -226,6 +227,7 @@ public partial class MainViewModel : ViewModelBase
     /// </summary>
     internal void ResetForUser()
     {
+        Sidebar.CanManageProviders = _principal.IsAdmin;
         GoHome();
         OnPropertyChanged(nameof(IsAdmin));
     }
@@ -307,7 +309,8 @@ public partial class MainViewModel : ViewModelBase
     }
 
     /// <summary>True for pages only admins may open (also used by tests).</summary>
-    public static bool IsAdminOnlyPage(string pageName) => AdminOnlyPages.Contains(pageName);
+    public static bool IsAdminOnlyPage(string pageName) =>
+        AdminOnlyPages.Contains(pageName) || pageName.StartsWith("Settings:Providers", StringComparison.Ordinal);
 
     private void OnNavigationRequested(object? sender, string pageName)
     {

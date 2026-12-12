@@ -72,7 +72,11 @@ public partial class SidebarViewModel : ViewModelBase
     public ObservableCollection<ProviderProfileEntry> ProviderProfiles { get; } = [];
     public ObservableCollection<ProviderTreeGroup> TreeGroups { get; } = [];
     public ObservableCollection<UnconfiguredProviderItem> UnconfiguredProviders { get; } = [];
-    public bool HasUnconfiguredProviders => UnconfiguredProviders.Count > 0;
+    /// <summary>Members only use configured providers; setting one up is an admin job (set by MainViewModel from the principal).</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasUnconfiguredProviders))]
+    private bool _canManageProviders;
+    public bool HasUnconfiguredProviders => CanManageProviders && UnconfiguredProviders.Count > 0;
     public string UnconfiguredSectionLabel => HasProviderProfiles ? "AVAILABLE TO SET UP" : "GET STARTED";
 
     private ActiveSessionsViewModel? _activeSessions;
@@ -677,6 +681,7 @@ public partial class SidebarViewModel : ViewModelBase
     private void AddProvider()
     {
         IsDropdownOpen = false;
+        if (!CanManageProviders) return;
         Navigate("Settings:Providers");
     }
 
@@ -685,6 +690,7 @@ public partial class SidebarViewModel : ViewModelBase
     private void SetUpProvider(UnconfiguredProviderItem item)
     {
         IsDropdownOpen = false;
+        if (!CanManageProviders) return;
         Navigate($"Settings:Providers:{item.Name}");
     }
 

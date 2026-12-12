@@ -49,6 +49,8 @@ public class WelcomeAccessTests
     [InlineData("Governance")]
     [InlineData("AdminWorkspaces")]
     [InlineData("AdminProviders")]
+    [InlineData("Settings:Providers")]
+    [InlineData("Settings:Providers:OpenAI")]
     [InlineData("Admin")]
     [InlineData("Diagnostics")]
     [InlineData("CommandCenter")]

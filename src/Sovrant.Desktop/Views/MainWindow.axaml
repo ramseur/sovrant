@@ -228,7 +228,7 @@
                             <Grid x:Name="RailGrid" RowDefinitions="Auto,Auto,*">
                                 <StackPanel Grid.Row="0">
                                 <!-- Phase 149: Chat | Agents toggle -->
-                                <Grid x:Name="ModeToggle" ColumnDefinitions="*,*" Margin="10,8,10,0" Height="32">
+                                <Grid x:Name="ModeToggle" ColumnDefinitions="*,*" Margin="10,8,10,10" Height="32">
                                     <Button Grid.Column="0" Classes="navmode" Classes.on="{Binding IsChatMode}" Content="Chat"
                                             Command="{Binding SetNavModeCommand}" CommandParameter="chat"
                                             HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" CornerRadius="8,0,0,8" />
