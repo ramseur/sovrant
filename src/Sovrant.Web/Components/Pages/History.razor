@@ -4,7 +4,6 @@
 @using Sovrant.Runtime.Session
 @using Sovrant.Runtime.Workspaces
 @using Sovrant.Web.Services
-@using Sovrant.Web.Components.Layout
 @using Sovrant.Web.Components.Shared
 @using Sovrant.Api.Ui
 @inject WebSessionService Session
@@ -76,8 +75,9 @@
     }
     else
     {
+        <div class="gscroll">
         <table class="gtable">
-            <thead><tr><th>Session</th><th>Kind</th><th>Project</th><th>Status</th><th>Updated</th><th></th></tr></thead>
+            <thead><tr><th>Session</th><th class="hist-kind">Kind</th><th class="hist-proj">Project</th><th>Status</th><th>Updated</th><th></th></tr></thead>
             <tbody>
                 @foreach (var s in _items)
                 {
@@ -85,13 +85,13 @@
                     <tr class="hist-row" @onclick="() => OpenAsync(item)">
                         <td>
                             <div class="who">
-                                <span class="hist-ico"><SovrantIcon Name="@Sidebar.KindIcon(item.Kind)" Size="14" StrokeWidth="2" /></span>
+                                <span class="hist-ico"><SovrantIcon Name="@SessionKindDisplay.Icon(item.Kind)" Size="14" StrokeWidth="2" /></span>
                                 <span class="gnm">@TitleOf(item)</span>
                                 @if (item.IsPrivate) { <span class="hist-lock" title="Private"><SovrantIcon Name="@IconNames.Private" Size="12" StrokeWidth="2.2" /></span> }
                             </div>
                         </td>
-                        <td class="text-muted">@Sidebar.KindLabel(item.Kind)</td>
-                        <td class="text-muted">@ProjectName(item.ProjectId)</td>
+                        <td class="text-muted hist-kind">@SessionKindDisplay.Label(item.Kind)</td>
+                        <td class="text-muted hist-proj">@ProjectName(item.ProjectId)</td>
                         <td>
                             @if (item.RunStatus is { Length: > 0 } rs)
                             {
@@ -116,6 +116,7 @@
                 }
             </tbody>
         </table>
+        </div>
     }
 
     <Pager Total="_total" Page="_page" PageSize="_pageSize" PageSizes="@(new[] { 25, 50, 100 })" Noun="session"

@@ -4892,3 +4892,11 @@ h1:focus, h1[tabindex="-1"]:focus { outline: none; }
 .hist-row .who { display: flex; align-items: center; gap: 10px; }
 .hist-ico { display: inline-flex; width: 26px; height: 26px; align-items: center; justify-content: center; border-radius: 7px; background: var(--surface-hover); color: var(--text-secondary); flex-shrink: 0; }
 .hist-lock { display: inline-flex; color: var(--text-muted); }
+
+/* Phase 153 - System Integrations: backend cards side by side on wide windows. */
+.sys-int-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 1100px) { .sys-int-grid { grid-template-columns: minmax(0, 1fr); } }
+
+.pj-main .outcome-badge { margin-left: 8px; }
+.gscroll { overflow-x: auto; }
+@media (max-width: 900px) { .hist-kind, .hist-proj { display: none; } }

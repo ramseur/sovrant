@@ -388,7 +388,7 @@
                     {
                         <tr>
                             <td class="pj-main">
-                                <span class="hist-ico" title="@Sovrant.Web.Components.Layout.Sidebar.KindLabel(c.Item.Kind)"><SovrantIcon Name="@Sovrant.Web.Components.Layout.Sidebar.KindIcon(c.Item.Kind)" Size="13" StrokeWidth="2" /></span>
+                                <span class="hist-ico" title="@SessionKindDisplay.Label(c.Item.Kind)"><SovrantIcon Name="@SessionKindDisplay.Icon(c.Item.Kind)" Size="13" StrokeWidth="2" /></span>
                                 @SessionFolderTree.DisplayTitle(c.Item)
                                 @if (c.Item.RunStatus is { Length: > 0 } rs)
                                 {

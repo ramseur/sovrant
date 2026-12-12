@@ -272,7 +272,7 @@
                 <span class="sf-tw"></span>
                 @if (row.SessionKind is not "chat")
                 {
-                    <span class="sf-kind" title="@KindLabel(row.SessionKind)"><SovrantIcon Name="@KindIcon(row.SessionKind)" Size="12" StrokeWidth="2" /></span>
+                    <span class="sf-kind" title="@SessionKindDisplay.Label(row.SessionKind)"><SovrantIcon Name="@SessionKindDisplay.Icon(row.SessionKind)" Size="12" StrokeWidth="2" /></span>
                 }
                 <span class="sf-dot @DotClass(row, isRunning)"></span>
             }
@@ -301,25 +301,6 @@
             }
             <button class="sf-more" title="More" aria-label="More actions" @onclick="() => OpenMenu(row)" @onclick:stopPropagation="true"><SovrantIcon Name="@IconNames.More" StrokeWidth="2.4" /></button>
         </div>
-    };
-
-    /// <summary>Phase 154 - the row icon for a run conversation (chats keep the plain dot).</summary>
-    internal static string KindIcon(string kind) => kind switch
-    {
-        "agent" => IconNames.Agents,
-        "team" or "swarm" => IconNames.Orchestration,
-        "workflow" => IconNames.Workflow,
-        _ => IconNames.Chat,
-    };
-
-    internal static string KindLabel(string kind) => kind switch
-    {
-        "agent" => "Agent run",
-        "team" => "Team run",
-        "swarm" => "Swarm run",
-        "workflow" => "Workflow run",
-        "webhook" => "Webhook",
-        _ => "Chat",
     };
 
     /// <summary>Phase 154 - status dot colour: live while running here, else the run's own status.</summary>

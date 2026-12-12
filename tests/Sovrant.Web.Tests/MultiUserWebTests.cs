@@ -12,7 +12,8 @@ namespace Sovrant.Web.Tests;
 /// has its own cookie jar, so each one is a separate browser. Runs the real Web app in-process on a
 /// throwaway database.
 /// </summary>
-public sealed class MultiUserWebTests(WebFixture web) : IClassFixture<WebFixture>
+[Collection(WebCollection.Name)]
+public sealed class MultiUserWebTests(WebFixture web)
 {
     [Fact]
     public async Task Two_Browsers_Are_Two_Different_Users_At_The_Same_Time()
@@ -138,6 +139,13 @@ public sealed class MultiUserWebTests(WebFixture web) : IClassFixture<WebFixture
 }
 
 /// <summary>Starts Sovrant.Web in-process on a throwaway database, with open registration and no approval.</summary>
+/// <summary>One in-process Web app for every test class: the fixture sets process-wide environment variables, so two can't run side by side.</summary>
+[CollectionDefinition(Name)]
+public sealed class WebCollection : ICollectionFixture<WebFixture>
+{
+    public const string Name = "web";
+}
+
 public sealed class WebFixture : WebApplicationFactory<WebSessionService>
 {
     public const string Password = "password123";

@@ -4656,12 +4656,16 @@ The user pages (Knowledge especially) use a list-and-detail split that suits dev
 ### Web status (2026-12-12)
 - **Built on Web:** shared `PageHeader`, `Gallery`, `Pager`, `SideDrawer` (plus the wide expandable tabbed mode), `TabStrip`, `SettingsPage` (grid and sticky save bar), table styles with a row menu. Skills, Tools, Code Templates, Tool Templates, Document Templates, Documents, Artifacts, Memory (server-side paging), Agents, Orchestration, Workflows, Providers, Users, Governance, Trust Boundary and Diagnostics.
 - **Also built:** Workspaces (team workspaces as cards, per-workspace configure in the wide panel; the default-set panel and Members tab unchanged).
-- **Header-only so far (body unchanged):** System Integrations. **Left as list-and-detail on purpose for now:** Platform Integrations (`Integrations.razor`, 1,271 lines) - its quick-connect and OAuth flows need a provider account to test, so the rewrite waits until it can be exercised. **Not started:** Documents server-side paging, member-view/light-theme/narrow-window checks, Web component tests, all of Desktop.
+- **Also built:** System Integrations (the two database-backend cards side by side on a wide window; the connect, schema and migrate actions are unchanged and were not run against a real Postgres or Supabase).
+- **Left as list-and-detail on purpose for now:** Platform Integrations (`Integrations.razor`, 1,271 lines) - its quick-connect and OAuth flows need a provider account to test, so the rewrite waits until it can be exercised.
+- **Checked in a running Web app (2026-12-12):** the dark and light themes on History, Skills, Users and Memory, and a 720px window on History and Skills (History hides its Kind and Project columns and scrolls sideways rather than clipping). **Not checked:** the member (non-admin) view, the Documents PDF preview.
+- **Paging, decided:** Documents, Tools, Skills and the other Knowledge galleries list registries that are loaded once and cached (a few dozen to a few hundred items), so the gallery pages them in memory. Server-side paging is for lists that grow without bound: Memory and History.
+- **Not started:** all of Desktop.
 - Users search and paging are client-side (the user list is small); Memory pages in SQL.
 
 ### Cautions
 - Keep member and admin permissions exactly as today; the mock changes layout, not who can do what.
-- Large lists (Memory, Documents, Tools) need real server-side paging, not just a paged mock.
+- Lists that grow without bound (Memory, History) need real server-side paging, not just a paged mock; the cached registry galleries page in memory.
 - A cross-app "needs attention" surface is out of scope; it stays on Command Center until designed.
 
 ### Acceptance criteria
@@ -4686,13 +4690,17 @@ Chats live in Recent and project folders, agent runs in a separate "Agent sessio
 5. **Same menus everywhere** — move, rename, pin, archive, delete and drag-and-drop.
 6. **Both frontends** — a shared session item model in the UI layer; Web first, then Desktop.
 
+### Web status (2026-12-12)
+- **Built:** the History page (`/history`): search over title and agent, kind chips with counts (Chats, Agent, Team, Swarm and Workflow runs), status, project and date filters, and a pager, all applied in the store (`ISessionStore.PageHistoryAsync`, with an in-memory default for the remote and Postgres stores; SQLite counts, filters and slices in SQL). It lists the signed-in person's own sessions only, so a private session never shows for anyone else - the "person" filter from the mock is therefore not offered. The rail is now one list in both modes (Agents mode adds the library above the same projects, folders and recents); run conversations show a kind icon and a status dot (running, needs review, failed, done) and every list ends in "History →". The project page's Conversations tab is now **Sessions**, with kind icons, status badges and kind chips. Runs are filed where they start: a single-agent run is now stamped as an agent conversation (`RunConversationService.StampAsync`) in the current project, Web team runs pass the project, and `POST /v1/workflows/plan` honours `X-Folder-Id`.
+- **Not yet:** Desktop; a folder is not "current" on Web (the rail's scope is a project), so Web-started runs file at the project's top level; History has no person filter; its search is over titles and agent names, not message text.
+
 ### Cautions
 - **Data model:** done as V051 (see item 0); the rest of this phase is UI and the History query. Additive, backwards-compatible migration only (never edit existing V0XX files; note in CHANGELOG; Postgres parity under Phase 134). Existing runs stay in "No project".
 - Respect per-record privacy: a private session stays private in History and search.
 - Large histories need server-side paging and search.
 
 ### Acceptance criteria
-- [ ] One list component renders all four kinds in the rail, the project tab and History
+- [ ] One list component renders all four kinds in the rail, the project tab and History (Web: rail, project tab and History share the kind icons, labels and status vocabulary but are three views, not one component; Desktop: not started)
 - [ ] A run started from a library page lands in the current folder
 - [ ] Grouping, filtering and filing covered by tests; migration additive and noted in the CHANGELOG
 - [ ] Docs updated; Web and Desktop behave the same
