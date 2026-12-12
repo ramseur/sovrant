@@ -97,7 +97,7 @@
                 @if (context.IsPdf && !string.IsNullOrEmpty(context.AccessUrl))
                 {
                     <iframe src="@context.AccessUrl" title="@context.FileName"
-                            style="width: 100%; height: 520px; border: 1px solid var(--surface-border); border-radius: 6px; margin-top: 10px; background: #fff;"></iframe>
+                            style="box-sizing: border-box; width: 100%; height: 520px; border: 1px solid var(--surface-border); border-radius: 6px; margin-top: 10px; background: #fff;"></iframe>
                 }
                 else if (context.IsMarkdown && !string.IsNullOrEmpty(context.Preview))
                 {
