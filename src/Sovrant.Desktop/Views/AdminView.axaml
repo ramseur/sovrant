@@ -15,8 +15,9 @@
         <conv:EqualityToBoolConverter x:Key="EqConv" />
     </UserControl.Resources>
 
+    <Grid>
     <ScrollViewer Padding="32,24">
-        <StackPanel MaxWidth="800" Spacing="20">
+        <StackPanel MaxWidth="900" Spacing="20">
 
             <!-- Header -->
             <DockPanel>
@@ -108,83 +109,69 @@
                     </MultiBinding>
                 </StackPanel.IsVisible>
 
-                <ComboBox SelectedItem="{Binding UserFilter}"
-                          Width="200" Padding="8,6" CornerRadius="8">
-                    <ComboBox.Items>
-                        <x:String>all</x:String>
-                        <x:String>pending</x:String>
-                        <x:String>active</x:String>
-                        <x:String>inactive</x:String>
-                    </ComboBox.Items>
-                </ComboBox>
+                <!-- Phase 153: search + status chips, then a table; a row opens the drawer. -->
+                <StackPanel Orientation="Horizontal" Spacing="12">
+                    <TextBox Text="{Binding UserSearch, Mode=TwoWay}" PlaceholderText="Search people…"
+                             Width="280" Height="34" CornerRadius="8" Padding="12,0" VerticalContentAlignment="Center" />
+                    <ItemsControl ItemsSource="{Binding UserChips}" VerticalAlignment="Center">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate><StackPanel Orientation="Horizontal" Spacing="6" /></ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="vm:GalleryChip">
+                                <Button Classes="gchip" Classes.on="{Binding IsSelected}"
+                                        Command="{Binding $parent[views:AdminView].((vm:AdminViewModel)DataContext).SelectUserChipCommand}"
+                                        CommandParameter="{Binding}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <TextBlock Text="{Binding Label}" />
+                                        <TextBlock Text="{Binding Count}" Opacity="0.65" />
+                                    </StackPanel>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
 
                 <TextBlock Text="No users found."
                            FontSize="13" Foreground="{DynamicResource TextSecondary}"
                            IsVisible="{Binding !FilteredUsers.Count}" />
 
-                <ItemsControl ItemsSource="{Binding FilteredUsers}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="users:User">
-                            <Border Padding="14,10" CornerRadius="10" Margin="0,0,0,6"
-                                    Background="{DynamicResource SurfaceMuted}"
-                                    BorderBrush="{DynamicResource SurfaceBorder}"
-                                    BorderThickness="1">
-                                <DockPanel>
-                                    <StackPanel DockPanel.Dock="Right"
-                                                Orientation="Horizontal" Spacing="6"
-                                                VerticalAlignment="Center">
-                                        <Button Content="Approve"
-                                                Command="{Binding $parent[ItemsControl].((vm:AdminViewModel)DataContext).ApproveCommand}"
-                                                CommandParameter="{Binding}"
-                                                IsVisible="{Binding Status, Converter={StaticResource EqConv}, ConverterParameter=pending}"
-                                                Padding="10,5" CornerRadius="6" FontSize="12"
-                                                Background="{DynamicResource BrandPrimary}"
-                                                Foreground="White" />
-                                        <Button Content="Disable"
-                                                Command="{Binding $parent[ItemsControl].((vm:AdminViewModel)DataContext).DisableCommand}"
-                                                CommandParameter="{Binding}"
-                                                IsVisible="{Binding Status, Converter={StaticResource EqConv}, ConverterParameter=active}"
-                                                Padding="10,5" CornerRadius="6" FontSize="12"
-                                                Background="#EF4444"
-                                                Foreground="White" />
-                                        <Button Content="Reactivate"
-                                                Command="{Binding $parent[ItemsControl].((vm:AdminViewModel)DataContext).ReactivateCommand}"
-                                                CommandParameter="{Binding}"
-                                                IsVisible="{Binding Status, Converter={StaticResource EqConv}, ConverterParameter=inactive}"
-                                                Padding="10,5" CornerRadius="6" FontSize="12"
-                                                Background="{DynamicResource SurfaceMuted}"
-                                                Foreground="{DynamicResource TextPrimary}" />
-                                        <Button Content="Delete"
-                                                Command="{Binding $parent[ItemsControl].((vm:AdminViewModel)DataContext).HardDeleteCommand}"
-                                                CommandParameter="{Binding}"
-                                                Padding="10,5" CornerRadius="6" FontSize="12"
-                                                Background="#7F1D1D"
-                                                Foreground="White" />
-                                    </StackPanel>
-                                    <StackPanel Spacing="2">
-                                        <StackPanel Orientation="Horizontal" Spacing="8">
-                                            <TextBlock Text="{Binding Email}" FontWeight="SemiBold"
-                                                       FontSize="14" Foreground="{DynamicResource TextPrimary}" />
-                                            <Border Padding="6,2" CornerRadius="4"
-                                                    Background="{DynamicResource SurfaceBorder}">
-                                                <TextBlock Text="{Binding Status}" FontSize="11"
-                                                           Foreground="{DynamicResource TextSecondary}" />
+                <Border CornerRadius="10" BorderThickness="1" BorderBrush="{DynamicResource SurfaceBorder}"
+                        Background="{DynamicResource SurfaceCard}" ClipToBounds="True"
+                        IsVisible="{Binding FilteredUsers.Count}">
+                    <StackPanel>
+                        <Grid ColumnDefinitions="*,110,110" Margin="16,10" >
+                            <TextBlock Grid.Column="0" Text="PERSON" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" />
+                            <TextBlock Grid.Column="1" Text="ROLE" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" />
+                            <TextBlock Grid.Column="2" Text="STATUS" FontSize="11" FontWeight="SemiBold" Foreground="{DynamicResource TextMuted}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding FilteredUsers}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="users:User">
+                                    <Button Command="{Binding $parent[views:AdminView].((vm:AdminViewModel)DataContext).SelectUserCommand}"
+                                            CommandParameter="{Binding}" Height="52" Padding="16,0" CornerRadius="0"
+                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                            VerticalContentAlignment="Center" Background="Transparent"
+                                            BorderThickness="0,1,0,0" BorderBrush="{DynamicResource SurfaceBorder}" Cursor="Hand">
+                                        <Grid ColumnDefinitions="*,110,110">
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="1">
+                                                <TextBlock Text="{Binding Email}" FontSize="13" FontWeight="SemiBold" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextPrimary}" />
+                                                <TextBlock Text="{Binding UserId}" FontSize="11" TextTrimming="CharacterEllipsis"
+                                                           Foreground="{DynamicResource TextMuted}" />
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="1" Text="{Binding Role}" FontSize="12" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource TextSecondary}" />
+                                            <Border Grid.Column="2" Classes="gmeta" HorizontalAlignment="Left" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding Status}" />
                                             </Border>
-                                            <Border Padding="6,2" CornerRadius="4"
-                                                    Background="{DynamicResource BrandPrimaryMuted}"
-                                                    IsVisible="{Binding Role, Converter={StaticResource EqConv}, ConverterParameter=admin}">
-                                                <TextBlock Text="admin" FontSize="11"
-                                                           Foreground="{DynamicResource BrandPrimary}" />
-                                            </Border>
-                                        </StackPanel>
-                                        <TextBlock Text="{Binding UserId}" FontSize="11"
-                                                   Foreground="{DynamicResource TextMuted}" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                                        </Grid>
+                                    </Button>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
 
                 <!-- Phase 145 — who is signed in on Web (same database), one row per browser -->
                 <StackPanel Spacing="6" Margin="0,12,0,0" IsVisible="{Binding HasWebSignIns}">
@@ -750,5 +737,34 @@
 
         </StackPanel>
     </ScrollViewer>
+
+    <!-- Phase 153: the selected person opens in the drawer (Users section) -->
+    <ctrl:SideDrawer IsOpen="{Binding IsUserDrawerOpen}" Title="{Binding UserDrawerTitle}" Subtitle="{Binding UserDrawerSubtitle}"
+                     IconName="{x:Static ui:IconNames.Admin}" DrawerWidth="440" CloseCommand="{Binding CloseUserDrawerCommand}">
+        <ctrl:SideDrawer.Body>
+            <StackPanel Spacing="12">
+                <Border Classes="gmeta" HorizontalAlignment="Left"><TextBlock Text="{Binding SelectedUser.Status}" /></Border>
+                <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap">
+                    <Run Text="Role: " /><Run Text="{Binding SelectedUser.Role}" FontWeight="SemiBold" />
+                </TextBlock>
+                <TextBlock Text="{Binding SelectedUser.UserId}" FontSize="12" FontFamily="Consolas,Menlo,monospace"
+                           Foreground="{DynamicResource TextMuted}" />
+                <TextBlock Text="This is you - you can't disable or delete your own account." FontSize="12"
+                           Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" IsVisible="{Binding SelectedUserIsSelf}" />
+            </StackPanel>
+        </ctrl:SideDrawer.Body>
+        <ctrl:SideDrawer.Footer>
+            <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !SelectedUserIsSelf}">
+                <Button Classes="gpri" Content="Approve" Command="{Binding ApproveCommand}" CommandParameter="{Binding SelectedUser}"
+                        IsVisible="{Binding SelectedUserIsPending}" />
+                <Button Classes="gsec" Content="Reactivate" Command="{Binding ReactivateCommand}" CommandParameter="{Binding SelectedUser}"
+                        IsVisible="{Binding SelectedUserIsInactive}" />
+                <Button Classes="gsec" Content="Disable" Command="{Binding DisableCommand}" CommandParameter="{Binding SelectedUser}"
+                        IsVisible="{Binding SelectedUserIsActive}" />
+                <Button Classes="gdanger" Content="Delete" Command="{Binding HardDeleteCommand}" CommandParameter="{Binding SelectedUser}" />
+            </StackPanel>
+        </ctrl:SideDrawer.Footer>
+    </ctrl:SideDrawer>
+    </Grid>
 
 </UserControl>

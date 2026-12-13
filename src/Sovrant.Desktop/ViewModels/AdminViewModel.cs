@@ -83,6 +83,52 @@ public partial class AdminViewModel : ViewModelBase
     public ObservableCollection<User> FilteredUsers { get; } = [];
     private List<User> _allUsers = [];
 
+    // Phase 153 - Users as a table: search, status chips with counts, and a drawer for the selected person.
+    [ObservableProperty] private string _userSearch = string.Empty;
+    [ObservableProperty] private User? _selectedUser;
+    [ObservableProperty] private bool _isUserDrawerOpen;
+
+    public ObservableCollection<GalleryChip> UserChips { get; } = [];
+
+    public bool SelectedUserIsPending => SelectedUser?.Status == "pending";
+    public bool SelectedUserIsActive => SelectedUser?.Status == "active";
+    public bool SelectedUserIsInactive => SelectedUser?.Status == "inactive";
+    public bool SelectedUserIsSelf => SelectedUser is not null && SelectedUser.UserId == _principal.UserId;
+    public string UserDrawerTitle => SelectedUser?.Email ?? SelectedUser?.UserId ?? string.Empty;
+    public string UserDrawerSubtitle => SelectedUser is null ? string.Empty : $"{SelectedUser.Role} - {SelectedUser.Status}";
+
+    partial void OnSelectedUserChanged(User? value)
+    {
+        OnPropertyChanged(nameof(SelectedUserIsPending));
+        OnPropertyChanged(nameof(SelectedUserIsActive));
+        OnPropertyChanged(nameof(SelectedUserIsInactive));
+        OnPropertyChanged(nameof(SelectedUserIsSelf));
+        OnPropertyChanged(nameof(UserDrawerTitle));
+        OnPropertyChanged(nameof(UserDrawerSubtitle));
+    }
+
+    partial void OnUserSearchChanged(string value) => ApplyFilter();
+
+    [RelayCommand]
+    private void SelectUser(User user)
+    {
+        SelectedUser = user;
+        IsUserDrawerOpen = user is not null;
+    }
+
+    [RelayCommand]
+    private void CloseUserDrawer()
+    {
+        IsUserDrawerOpen = false;
+        SelectedUser = null;
+    }
+
+    [RelayCommand]
+    private void SelectUserChip(GalleryChip chip)
+    {
+        if (chip is not null) UserFilter = chip.Key;
+    }
+
     // Registration tab
     [ObservableProperty] private bool _registrationOpen;
     [ObservableProperty] private bool _approvalRequired;
@@ -154,6 +200,11 @@ public partial class AdminViewModel : ViewModelBase
         {
             _allUsers = (await _users.ListAsync().ConfigureAwait(true)).ToList();
             ApplyFilter();
+            if (SelectedUser is not null)
+            {
+                SelectedUser = _allUsers.FirstOrDefault(u => u.UserId == SelectedUser.UserId);
+                if (SelectedUser is null) IsUserDrawerOpen = false;
+            }
             ActiveUsers.Clear();
             foreach (var u in _allUsers.Where(u => u.Status == "active"))
                 ActiveUsers.Add(u);
@@ -225,11 +276,20 @@ public partial class AdminViewModel : ViewModelBase
     private void ApplyFilter()
     {
         FilteredUsers.Clear();
-        var source = UserFilter == "all"
-            ? _allUsers
-            : _allUsers.Where(u => u.Status == UserFilter);
-        foreach (var u in source)
+        var q = UserSearch.Trim();
+        foreach (var u in _allUsers.Where(u =>
+                     (UserFilter == "all" || u.Status == UserFilter)
+                     && (q.Length == 0
+                         || (u.Email ?? string.Empty).Contains(q, StringComparison.OrdinalIgnoreCase)
+                         || u.UserId.Contains(q, StringComparison.OrdinalIgnoreCase))))
             FilteredUsers.Add(u);
+
+        UserChips.Clear();
+        UserChips.Add(new GalleryChip("all", "All", _allUsers.Count));
+        UserChips.Add(new GalleryChip("active", "Active", _allUsers.Count(u => u.Status == "active")));
+        UserChips.Add(new GalleryChip("pending", "Pending", _allUsers.Count(u => u.Status == "pending")));
+        UserChips.Add(new GalleryChip("inactive", "Disabled", _allUsers.Count(u => u.Status == "inactive")));
+        foreach (var c in UserChips) c.IsSelected = c.Key == UserFilter;
     }
 
     [RelayCommand]
