@@ -8,114 +8,121 @@
              x:DataType="vm:AgentsViewModel"
              Background="{DynamicResource SurfaceBackground}">
 
-    <DockPanel>
-        <!-- ── Header ──────────────────────────────────────────────────────── -->
-        <StackPanel DockPanel.Dock="Top" Margin="32,24,32,0" Spacing="12">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                    <Button Content="+ New"
-                            Command="{Binding NewAgentCommand}"
-                            IsVisible="{Binding IsAdmin}"
-                            Padding="12,6" CornerRadius="6"
-                            Background="{DynamicResource BrandPrimary}"
-                            Foreground="White" />
-                    <Button Content="Refresh"
-                            Command="{Binding RefreshCommand}"
-                            Padding="12,6" CornerRadius="6"
-                            Background="Transparent"
-                            Foreground="{DynamicResource TextPrimary}" />
+    <!-- Phase 153 - Agents as a card gallery; details, Run and Recent runs live in the wide drawer's tabs. -->
+    <ctrl:GalleryView Title="Agents" Subtitle="{Binding Subtitle}"
+                      SearchText="{Binding SearchText, Mode=TwoWay}" SearchPlaceholder="Search agents…"
+                      Chips="{Binding Chips}" ChipCommand="{Binding SelectChipCommand}"
+                      Items="{Binding FilteredTemplates}" Paging="{Binding Paging}" IsEmpty="{Binding IsEmpty}"
+                      EmptyText="No agents match" RefreshCommand="{Binding RefreshCommand}"
+                      IsDrawerOpen="{Binding IsDrawerOpen}" CloseDrawerCommand="{Binding CloseDrawerCommand}"
+                      DrawerWidth="{Binding DrawerWidth}"
+                      DrawerTitle="{Binding DrawerTitle}" DrawerSubtitle="{Binding DrawerSubtitle}"
+                      DrawerIcon="{x:Static ui:IconNames.Agents}">
+
+        <ctrl:GalleryView.HeaderActions>
+            <Button Classes="gpri" Content="+ New agent" Command="{Binding NewAgentCommand}" IsVisible="{Binding IsAdmin}" />
+        </ctrl:GalleryView.HeaderActions>
+
+        <ctrl:GalleryView.CardTemplate>
+            <DataTemplate DataType="vm:AgentTemplateItemViewModel">
+                <Button Classes="gcard"
+                        Command="{Binding $parent[ctrl:GalleryView].((vm:AgentsViewModel)DataContext).SelectTemplateCommand}"
+                        CommandParameter="{Binding}">
+                    <StackPanel Spacing="8">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Left" Classes="gtile" Margin="0,0,12,0">
+                                <ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Agents}" Size="17"
+                                                  Foreground="{DynamicResource BrandPrimary}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <Border DockPanel.Dock="Right" Classes="gmeta" VerticalAlignment="Center" IsVisible="{Binding !IsBuiltIn}">
+                                <TextBlock Text="Yours" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                           FontFamily="Consolas,Menlo,monospace" TextTrimming="CharacterEllipsis"
+                                           Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{Binding Role}" FontSize="11" Foreground="{DynamicResource BrandPrimary}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <TextBlock Text="{Binding Description}" FontSize="12" LineHeight="18" MaxLines="2"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Border Classes="gmeta"><TextBlock Text="{Binding RecommendedLevel}" /></Border>
+                            <Border Classes="gmeta"><TextBlock Text="{Binding ToolsSummary}" MaxWidth="150" TextTrimming="CharacterEllipsis" /></Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+            </DataTemplate>
+        </ctrl:GalleryView.CardTemplate>
+
+        <ctrl:GalleryView.DrawerBody>
+            <StackPanel Spacing="14">
+                <!-- Tabs (hidden while editing) -->
+                <StackPanel Orientation="Horizontal" Spacing="6" IsVisible="{Binding !IsEditing}">
+                    <Button Classes="gchip" Classes.on="{Binding IsDetailsTab}" Content="Details"
+                            Command="{Binding SelectTabCommand}" CommandParameter="0" />
+                    <Button Classes="gchip" Classes.on="{Binding IsRunTab}" Content="Run"
+                            Command="{Binding SelectTabCommand}" CommandParameter="1" />
+                    <Button Classes="gchip" Classes.on="{Binding IsRunsTab}" Content="Recent runs"
+                            Command="{Binding SelectTabCommand}" CommandParameter="2" />
                 </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="Agents" FontSize="24" FontWeight="Bold"
-                               Foreground="{DynamicResource TextPrimary}" />
-                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}">
-                        <Run Text="{Binding TotalCount}" />
-                        <Run Text=" agents — select one to view details" />
-                    </TextBlock>
+
+                <!-- Details -->
+                <ContentControl Content="{Binding SelectedTemplate}">
+                    <ContentControl.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsDetailsTab" />
+                            <Binding Path="!IsEditing" />
+                        </MultiBinding>
+                    </ContentControl.IsVisible>
+                    <ContentControl.ContentTemplate>
+                        <DataTemplate DataType="vm:AgentTemplateItemViewModel">
+                            <ctrl:SafeMarkdownPresenter Markdown="{Binding Markdown}" />
+                        </DataTemplate>
+                    </ContentControl.ContentTemplate>
+                </ContentControl>
+
+                <!-- Run -->
+                <StackPanel Spacing="8">
+                    <StackPanel.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsRunTab" />
+                            <Binding Path="!IsEditing" />
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
+                    <TextBlock Text="Run one-shot" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
+                    <TextBox Text="{Binding RunPrompt, Mode=TwoWay}" PlaceholderText="Describe the task for the agent…"
+                             AcceptsReturn="True" MinHeight="90" CornerRadius="6" Padding="8,6" />
+                    <views:ContextChipsView HorizontalAlignment="Left" />
+                    <StackPanel Orientation="Horizontal" Spacing="12">
+                        <Button Classes="gpri" Content="Run now" Command="{Binding RunNowCommand}" IsEnabled="{Binding !IsRunning}" />
+                        <TextBlock Text="{Binding LastRunStatus}" VerticalAlignment="Center" FontSize="11"
+                                   Foreground="{DynamicResource TextSecondary}" />
+                    </StackPanel>
+                    <Border IsVisible="{Binding LastRunOutput, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Padding="10" CornerRadius="6" MaxHeight="320"
+                            Background="{DynamicResource SurfaceBackground}" BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1">
+                        <ScrollViewer>
+                            <SelectableTextBlock Text="{Binding LastRunOutput}" FontFamily="Consolas,Menlo,monospace"
+                                                 FontSize="12" TextWrapping="Wrap" Foreground="{DynamicResource TextPrimary}" />
+                        </ScrollViewer>
+                    </Border>
                 </StackPanel>
-            </DockPanel>
-
-            <TextBox Text="{Binding SearchText}"
-                     PlaceholderText="Search agents..."
-                     CornerRadius="8" Padding="12,8" />
-        </StackPanel>
-
-        <!-- ── Master-detail ───────────────────────────────────────────────── -->
-        <Grid Margin="32,12,32,24" ColumnDefinitions="300,12,*">
-
-            <!-- Master list + recent runs -->
-            <Grid Grid.Column="0" RowDefinitions="*,Auto">
-                <ScrollViewer Grid.Row="0">
-                    <ItemsControl ItemsSource="{Binding FilteredTemplates}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="vm:AgentTemplateItemViewModel">
-                                <Button Command="{Binding $parent[ItemsControl].((vm:AgentsViewModel)DataContext).SelectTemplateCommand}"
-                                        CommandParameter="{Binding}"
-                                        HorizontalAlignment="Stretch"
-                                        HorizontalContentAlignment="Stretch"
-                                        Padding="0" Margin="0,2"
-                                        Background="Transparent"
-                                        BorderThickness="0"
-                                        Cursor="Hand">
-                                    <Border Padding="12,8" CornerRadius="8"
-                                            Background="{DynamicResource SurfaceCard}"
-                                            BorderBrush="{DynamicResource SurfaceBorder}"
-                                            BorderThickness="1">
-                                        <StackPanel Spacing="4">
-                                            <DockPanel>
-                                                <StackPanel DockPanel.Dock="Right"
-                                                            Orientation="Horizontal" Spacing="4">
-                                                    <Border IsVisible="{Binding !IsBuiltIn}"
-                                                            Padding="5,2" CornerRadius="4"
-                                                            Background="{DynamicResource StatusWarn}">
-                                                        <TextBlock Text="user" FontSize="9" Foreground="White" />
-                                                    </Border>
-                                                    <Border Padding="5,2" CornerRadius="4"
-                                                            Background="{DynamicResource BrandPrimary}">
-                                                        <TextBlock Text="{Binding RecommendedLevel}"
-                                                                   FontSize="10" Foreground="White" />
-                                                    </Border>
-                                                </StackPanel>
-                                                <TextBlock Text="{Binding Name}"
-                                                           FontSize="13" FontWeight="SemiBold"
-                                                           FontFamily="Consolas,Menlo,monospace"
-                                                           Foreground="{DynamicResource BrandPrimary}"
-                                                           TextTrimming="CharacterEllipsis" />
-                                            </DockPanel>
-                                            <TextBlock FontSize="11"
-                                                       Foreground="{DynamicResource TextSecondary}"
-                                                       IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                                       Text="{Binding Description}"
-                                                       TextTrimming="CharacterEllipsis" />
-                                            <TextBlock FontSize="10" Foreground="{DynamicResource TextMuted}">
-                                                <Run Text="Role: " />
-                                                <Run Text="{Binding Role}" />
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding ToolsSummary}"
-                                                       FontSize="10" Foreground="{DynamicResource TextMuted}"
-                                                       TextTrimming="CharacterEllipsis" />
-                                        </StackPanel>
-                                    </Border>
-                                </Button>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
 
                 <!-- Recent runs -->
-                <Border Grid.Row="1"
-                        Margin="0,12,0,0" Padding="12,10"
-                        CornerRadius="8"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}"
-                        BorderThickness="1">
-                    <StackPanel Spacing="6">
-                        <TextBlock Text="RECENT RUNS" FontSize="11"
-                                   Foreground="{DynamicResource TextSecondary}" />
-                        <TextBlock IsVisible="{Binding !RecentRuns.Count}"
-                                   FontSize="11" Foreground="{DynamicResource TextMuted}"
-                                   Text="No agent runs yet." />
-                        <ItemsControl ItemsSource="{Binding RecentRuns}" MaxHeight="160">
+                <StackPanel Spacing="6">
+                    <StackPanel.IsVisible>
+                        <MultiBinding Converter="{x:Static BoolConverters.And}">
+                            <Binding Path="IsRunsTab" />
+                            <Binding Path="!IsEditing" />
+                        </MultiBinding>
+                    </StackPanel.IsVisible>
+                    <TextBlock IsVisible="{Binding !RecentRuns.Count}" FontSize="12" Foreground="{DynamicResource TextMuted}"
+                               Text="No agent runs yet." />
+                        <ItemsControl ItemsSource="{Binding RecentRuns}">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate DataType="vm:RecentAgentRunViewModel">
                                     <StackPanel Spacing="2" Margin="0,3">
@@ -152,128 +159,10 @@
                                 </DataTemplate>
                             </ItemsControl.ItemTemplate>
                         </ItemsControl>
-                    </StackPanel>
-                </Border>
-            </Grid>
+                </StackPanel>
 
-            <!-- ── Detail pane ─────────────────────────────────────────────── -->
-            <Grid Grid.Column="2">
-
-                <!-- Empty state -->
-                <Border CornerRadius="10"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}"
-                        BorderThickness="1" Padding="20,16"
-                        IsVisible="{Binding ShowEmptyState}">
-                    <TextBlock Text="Select an agent to view details"
-                               FontSize="14" Foreground="{DynamicResource TextMuted}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
-
-                <!-- Read view (template selected, not editing) -->
-                <Border CornerRadius="10"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}"
-                        BorderThickness="1" Padding="20,16"
-                        IsVisible="{Binding ShowDetailPane}">
-                    <Panel>
-                    <ScrollViewer IsVisible="{Binding !IsEditing}">
-                        <StackPanel Spacing="16">
-                            <!-- Action buttons -->
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="Launch Chat"
-                                        Command="{Binding LaunchChatCommand}"
-                                        Padding="14,6" CornerRadius="6"
-                                        Background="{DynamicResource BrandPrimary}"
-                                        Foreground="White" />
-                                <Button Content="Edit"
-                                        Command="{Binding EditAgentCommand}"
-                                        IsVisible="{Binding IsAdmin}"
-                                        Padding="12,6" CornerRadius="6"
-                                        Background="Transparent"
-                                        Foreground="{DynamicResource TextPrimary}" />
-                                <Button Content="Clone"
-                                        Command="{Binding CloneAgentCommand}"
-                                        IsVisible="{Binding IsAdmin}"
-                                        Padding="12,6" CornerRadius="6"
-                                        Background="Transparent"
-                                        Foreground="{DynamicResource TextPrimary}" />
-                                <Button Content="Delete"
-                                        Command="{Binding DeleteAgentCommand}"
-                                        IsVisible="{Binding IsAdmin}"
-                                        Padding="12,6" CornerRadius="6"
-                                        Background="Transparent"
-                                        Foreground="{DynamicResource StatusFail}" />
-                            </StackPanel>
-
-                            <!-- Run now card -->
-                            <Border Padding="14" CornerRadius="8"
-                                    Background="{DynamicResource SurfaceBackground}"
-                                    BorderBrush="{DynamicResource SurfaceBorder}"
-                                    BorderThickness="1">
-                                <StackPanel Spacing="8">
-                                    <TextBlock Text="Run one-shot" FontSize="13" FontWeight="SemiBold"
-                                               Foreground="{DynamicResource TextPrimary}" />
-                                    <TextBox Text="{Binding RunPrompt, Mode=TwoWay}"
-                                             PlaceholderText="Describe the task for the agent…"
-                                             AcceptsReturn="True" MinHeight="56"
-                                             CornerRadius="6" Padding="8,6" />
-                                    <!-- Phase 149: model and integrations for this run live here, beside Run -->
-                                    <views:ContextChipsView HorizontalAlignment="Left" />
-                                    <StackPanel Orientation="Horizontal" Spacing="12">
-                                        <Button Content="Run now"
-                                                Command="{Binding RunNowCommand}"
-                                                IsEnabled="{Binding !IsRunning}"
-                                                Padding="14,6" CornerRadius="6"
-                                                Background="{DynamicResource BrandPrimary}"
-                                                Foreground="White" />
-                                        <TextBlock Text="{Binding LastRunStatus}"
-                                                   VerticalAlignment="Center" FontSize="11"
-                                                   Foreground="{DynamicResource TextSecondary}" />
-                                    </StackPanel>
-                                    <Border IsVisible="{Binding LastRunOutput, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                            Padding="10" CornerRadius="6" MaxHeight="240"
-                                            Background="{DynamicResource SurfaceCard}"
-                                            BorderBrush="{DynamicResource SurfaceBorder}"
-                                            BorderThickness="1">
-                                        <ScrollViewer>
-                                            <SelectableTextBlock Text="{Binding LastRunOutput}"
-                                                                 FontFamily="Consolas,Menlo,monospace"
-                                                                 FontSize="12" TextWrapping="Wrap"
-                                                                 Foreground="{DynamicResource TextPrimary}" />
-                                        </ScrollViewer>
-                                    </Border>
-                                </StackPanel>
-                            </Border>
-
-                            <!-- Markdown detail (description + system prompt) -->
-                            <ContentControl Content="{Binding SelectedTemplate}">
-                                <ContentControl.ContentTemplate>
-                                    <DataTemplate DataType="vm:AgentTemplateItemViewModel">
-                                        <ctrl:SafeMarkdownPresenter Markdown="{Binding Markdown}" />
-                                    </DataTemplate>
-                                </ContentControl.ContentTemplate>
-                            </ContentControl>
-                        </StackPanel>
-                    </ScrollViewer>
-
-                    <!-- ── Editor (IsEditing = true) ────────────────────────────── -->
-                    <ScrollViewer IsVisible="{Binding IsEditing}">
-                        <StackPanel Spacing="14" MaxWidth="680">
-                            <StackPanel Spacing="4">
-                                <TextBlock Text="New Agent"
-                                           FontSize="18" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimary}"
-                                           IsVisible="{Binding IsNew}" />
-                                <TextBlock Text="Edit Agent"
-                                           FontSize="18" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimary}"
-                                           IsVisible="{Binding !IsNew}" />
-                                <TextBlock FontSize="12" Foreground="{DynamicResource TextMuted}"
-                                           Text="Saves as your copy — original unchanged"
-                                           IsVisible="{Binding !IsNew}" />
-                            </StackPanel>
-
+                <!-- Editor -->
+                <StackPanel Spacing="14" IsVisible="{Binding IsEditing}">
                             <TextBlock Text="{Binding EditError}"
                                        IsVisible="{Binding EditError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                        Foreground="{DynamicResource StatusFail}" FontSize="12" />
@@ -338,27 +227,23 @@
                                          FontFamily="Consolas,Menlo,monospace"
                                          FontSize="12" />
                             </StackPanel>
+                </StackPanel>
+            </StackPanel>
+        </ctrl:GalleryView.DrawerBody>
 
-                            <!-- Save / Cancel -->
-                            <StackPanel Orientation="Horizontal" Spacing="8">
-                                <Button Content="Save"
-                                        Command="{Binding SaveAgentCommand}"
-                                        IsEnabled="{Binding !IsSaving}"
-                                        Padding="16,8" CornerRadius="6"
-                                        Background="{DynamicResource BrandPrimary}"
-                                        Foreground="White" />
-                                <Button Content="Cancel"
-                                        Command="{Binding CancelEditCommand}"
-                                        Padding="12,8" CornerRadius="6"
-                                        Background="Transparent"
-                                        Foreground="{DynamicResource TextPrimary}" />
-                            </StackPanel>
-                        </StackPanel>
-                    </ScrollViewer>
-                    </Panel>
-                </Border>
-
-            </Grid>
-        </Grid>
-    </DockPanel>
+        <ctrl:GalleryView.DrawerFooter>
+            <Panel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsEditing}">
+                    <Button Classes="gpri" Content="Launch chat" Command="{Binding LaunchChatCommand}" />
+                    <Button Classes="gsec" Content="Edit" Command="{Binding EditAgentCommand}" IsVisible="{Binding IsAdmin}" />
+                    <Button Classes="gsec" Content="Clone" Command="{Binding CloneAgentCommand}" IsVisible="{Binding IsAdmin}" />
+                    <Button Classes="gdanger" Content="Delete" Command="{Binding DeleteAgentCommand}" IsVisible="{Binding IsAdmin}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsEditing}">
+                    <Button Classes="gpri" Content="Save" Command="{Binding SaveAgentCommand}" IsEnabled="{Binding !IsSaving}" />
+                    <Button Classes="gsec" Content="Cancel" Command="{Binding CancelEditCommand}" />
+                </StackPanel>
+            </Panel>
+        </ctrl:GalleryView.DrawerFooter>
+    </ctrl:GalleryView>
 </UserControl>

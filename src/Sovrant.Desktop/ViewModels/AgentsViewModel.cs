@@ -57,7 +57,62 @@ public partial class AgentsViewModel : ViewModelBase
     [ObservableProperty] private string _editTools = string.Empty;
     [ObservableProperty] private string _editPrompt = string.Empty;
 
+    /// <summary>The agents on the current page (after search and chip).</summary>
     public ObservableCollection<AgentTemplateItemViewModel> FilteredTemplates { get; } = [];
+
+    /// <summary>Phase 153 - All / Built-in / Yours chips with counts.</summary>
+    public ObservableCollection<GalleryChip> Chips { get; } = [];
+
+    public GalleryPaging Paging { get; } = new() { Noun = "agents" };
+
+    [ObservableProperty] private bool _isDrawerOpen;
+    [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private string _subtitle = string.Empty;
+
+    /// <summary>Drawer tab: 0 Details, 1 Run, 2 Recent runs.</summary>
+    [ObservableProperty] private int _drawerTab;
+
+    private string _category = "all";
+
+    public bool IsDetailsTab => DrawerTab == 0;
+    public bool IsRunTab => DrawerTab == 1;
+    public bool IsRunsTab => DrawerTab == 2;
+
+    partial void OnDrawerTabChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsDetailsTab));
+        OnPropertyChanged(nameof(IsRunTab));
+        OnPropertyChanged(nameof(IsRunsTab));
+    }
+
+    public double DrawerWidth => IsEditing ? 760 : 700;
+
+    public string DrawerTitle => IsEditing ? (IsNew ? "New agent" : "Edit agent") : SelectedTemplate?.Name ?? string.Empty;
+    public string DrawerSubtitle => IsEditing
+        ? (IsNew ? "Saved to the installation-wide agents" : "Saves as your copy - the original is unchanged")
+        : SelectedTemplate is null ? string.Empty : $"{SelectedTemplate.Role} - {SelectedTemplate.RecommendedLevel}";
+
+    [RelayCommand]
+    private void SelectTab(string tab) =>
+        DrawerTab = int.Parse(tab, CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    private void SelectChip(GalleryChip chip)
+    {
+        if (chip is null) return;
+        _category = chip.Key;
+        foreach (var c in Chips) c.IsSelected = c.Key == chip.Key;
+        ApplyFilter(resetPage: true);
+    }
+
+    [RelayCommand]
+    private void CloseDrawer()
+    {
+        IsEditing = false;
+        IsNew = false;
+        IsDrawerOpen = false;
+        SelectedTemplate = null;
+    }
     public ObservableCollection<RecentAgentRunViewModel> RecentRuns { get; } = [];
     public IReadOnlyList<string> RoleNames { get; } = Enum.GetNames<AgentRole>();
     public IReadOnlyList<string> LevelNames { get; } = Enum.GetNames<RecommendedLevel>();
@@ -80,6 +135,7 @@ public partial class AgentsViewModel : ViewModelBase
         _activeContext = activeContext;
         _principal = principal;
         _launchChat = launchChat;
+        Paging.Changed += (_, _) => ApplyFilter(resetPage: false);
         LoadTemplates();
         _ = LoadRecentRunsAsync();
     }
@@ -104,6 +160,8 @@ public partial class AgentsViewModel : ViewModelBase
     {
         SelectedTemplate = template;
         IsEditing = false;
+        DrawerTab = 0;
+        IsDrawerOpen = template is not null;
     }
 
     [RelayCommand(CanExecute = nameof(IsAdmin))]
@@ -112,6 +170,7 @@ public partial class AgentsViewModel : ViewModelBase
         SelectedTemplate = null;
         IsNew = true;
         IsEditing = true;
+        IsDrawerOpen = true;
         EditName = "new-agent";
         EditDescription = string.Empty;
         EditRole = "General";
@@ -213,6 +272,7 @@ public partial class AgentsViewModel : ViewModelBase
         if (SelectedTemplate is null || SelectedTemplate.IsBuiltIn || !_principal.IsAdmin) return;
         _writer.Delete(SelectedTemplate.Name);
         SelectedTemplate = null;
+        IsDrawerOpen = false;
         LoadTemplates();
     }
 
@@ -346,13 +406,30 @@ public partial class AgentsViewModel : ViewModelBase
         }
 
         TotalCount = _allTemplates.Count;
-        ApplyFilter();
+        Subtitle = $"{TotalCount} agents - reusable roles with their own tools and instructions";
+        Chips.Clear();
+        Chips.Add(new GalleryChip("all", "All", _allTemplates.Count));
+        Chips.Add(new GalleryChip("builtin", "Built-in", _allTemplates.Count(t => t.IsBuiltIn)));
+        Chips.Add(new GalleryChip("yours", "Yours", _allTemplates.Count(t => !t.IsBuiltIn)));
+        foreach (var c in Chips) c.IsSelected = c.Key == _category;
+        ApplyFilter(resetPage: false);
     }
 
-    partial void OnSearchTextChanged(string value) => ApplyFilter();
+    partial void OnSearchTextChanged(string value) => ApplyFilter(resetPage: true);
+
+    partial void OnIsEditingChanged(bool value) => RaiseDrawerHeader();
+    partial void OnIsNewChanged(bool value) => RaiseDrawerHeader();
+
+    private void RaiseDrawerHeader()
+    {
+        OnPropertyChanged(nameof(DrawerTitle));
+        OnPropertyChanged(nameof(DrawerSubtitle));
+        OnPropertyChanged(nameof(DrawerWidth));
+    }
 
     partial void OnSelectedTemplateChanged(AgentTemplateItemViewModel? value)
     {
+        RaiseDrawerHeader();
         DetailMarkdown = value is null ? string.Empty : BuildAgentMarkdown(value);
         RunPrompt = string.Empty;
         LastRunStatus = string.Empty;
@@ -362,19 +439,20 @@ public partial class AgentsViewModel : ViewModelBase
         LaunchChatCommand.NotifyCanExecuteChanged();
     }
 
-    private void ApplyFilter()
+    private void ApplyFilter(bool resetPage)
     {
-        FilteredTemplates.Clear();
         var query = SearchText.Trim();
-        foreach (var t in _allTemplates)
-        {
-            if (query.Length > 0
-                && !t.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
-                && !t.Role.Contains(query, StringComparison.OrdinalIgnoreCase)
-                && !t.Description.Contains(query, StringComparison.OrdinalIgnoreCase))
-                continue;
-            FilteredTemplates.Add(t);
-        }
+        var matched = _allTemplates.Where(t =>
+            (_category == "all" || (_category == "builtin") == t.IsBuiltIn)
+            && (query.Length == 0
+                || t.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || t.Role.Contains(query, StringComparison.OrdinalIgnoreCase)
+                || t.Description.Contains(query, StringComparison.OrdinalIgnoreCase))).ToList();
+
+        Paging.SetTotal(matched.Count, resetPage);
+        FilteredTemplates.Clear();
+        foreach (var t in Paging.Slice(matched)) FilteredTemplates.Add(t);
+        IsEmpty = matched.Count == 0;
     }
 
     private static string FormatRelative(DateTimeOffset when)
