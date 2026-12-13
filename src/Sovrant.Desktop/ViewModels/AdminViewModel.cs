@@ -170,7 +170,61 @@ public partial class AdminViewModel : ViewModelBase
 
     public bool IsConfigPanelVisible => ConfigWorkspace is not null;
 
-    partial void OnConfigWorkspaceChanged(Workspace? value) => OnPropertyChanged(nameof(IsConfigPanelVisible));
+    partial void OnConfigWorkspaceChanged(Workspace? value)
+    {
+        OnPropertyChanged(nameof(IsConfigPanelVisible));
+        OnPropertyChanged(nameof(ConfigDrawerSubtitle));
+        OnPropertyChanged(nameof(IsConfigTeam));
+    }
+
+    // Phase 153: the workspace opens in a drawer with tabs; every change saves immediately.
+    [ObservableProperty] private string _configTab = "general";
+    [ObservableProperty] private bool _isCreateWorkspaceOpen;
+    private bool _configLoading;
+
+    public bool IsConfigGeneral => ConfigTab == "general";
+    public bool IsConfigMembers => ConfigTab == "members";
+    public bool IsConfigProviders => ConfigTab == "providers";
+    public bool IsConfigMcp => ConfigTab == "mcp";
+    public bool IsConfigTeam => ConfigWorkspace?.Type == WorkspaceType.Team;
+    public string ConfigDrawerSubtitle => ConfigWorkspace is null ? string.Empty
+        : $"{ConfigWorkspace.Type} workspace - changes save as you make them";
+
+    partial void OnConfigTabChanged(string value)
+    {
+        OnPropertyChanged(nameof(IsConfigGeneral));
+        OnPropertyChanged(nameof(IsConfigMembers));
+        OnPropertyChanged(nameof(IsConfigProviders));
+        OnPropertyChanged(nameof(IsConfigMcp));
+    }
+
+    [RelayCommand]
+    private void SelectConfigTab(string tab) => ConfigTab = tab;
+
+    [RelayCommand]
+    private void CloseConfig() => ConfigWorkspace = null;
+
+    [RelayCommand]
+    private void OpenCreateWorkspace()
+    {
+        Status = string.Empty;
+        NewWorkspaceName = string.Empty;
+        IsCreateWorkspaceOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseCreateWorkspace() => IsCreateWorkspaceOpen = false;
+
+    partial void OnWsMaxTokensChanged(int value) => AutoSaveGeneral();
+    partial void OnWsStreamingChanged(bool value) => AutoSaveGeneral();
+    partial void OnWsIntentRoutingChanged(bool value) => AutoSaveGeneral();
+    partial void OnWsWebSearchBackendChanged(string value) => AutoSaveGeneral();
+
+    private void AutoSaveGeneral()
+    {
+        if (_configLoading || ConfigWorkspace is null) return;
+        _ = SaveWorkspaceGeneralAsync();
+    }
 
     public IReadOnlyList<string> WebSearchBackends { get; } = ["Auto", "Brave", "Firecrawl", "Native", "Off"];
     public IReadOnlyList<string> MemberRoles { get; } = ["Member", "Admin"];
@@ -455,6 +509,7 @@ public partial class AdminViewModel : ViewModelBase
 #pragma warning restore CA1308
             await _workspaces.CreateTeamWorkspaceAsync(name, slug, _principal.UserId!).ConfigureAwait(true);
             NewWorkspaceName = string.Empty;
+            IsCreateWorkspaceOpen = false;
             Status = $"Workspace '{name}' created.";
             await LoadAsync().ConfigureAwait(true);
             await _activeContext.RefreshCommand.ExecuteAsync(null).ConfigureAwait(true);
@@ -491,7 +546,11 @@ public partial class AdminViewModel : ViewModelBase
             return;
         }
         ConfigWorkspace = ws;
+        ConfigTab = "general";
         Status = string.Empty;
+        _configLoading = true;
+        try
+        {
 
         // Load general settings
         var maxRaw = await _wsSettings.GetAsync(ws.WorkspaceId, WorkspaceSettingsKeys.GeneralMaxTokens);
@@ -512,6 +571,8 @@ public partial class AdminViewModel : ViewModelBase
 
         // Load MCP toggles
         await LoadMcpTogglesAsync(ws.WorkspaceId);
+        }
+        finally { _configLoading = false; }
     }
 
     [RelayCommand]
@@ -598,6 +659,7 @@ public partial class AdminViewModel : ViewModelBase
                 ProviderKind = p.ProviderKind,
                 IsEnabled = enabledIds.Contains(p.ProfileId),
             });
+        foreach (var t in ProviderToggles) t.Toggled = () => _ = SaveWorkspaceProvidersAsync();
     }
 
     private async Task LoadMcpTogglesAsync(string workspaceId)
@@ -610,6 +672,7 @@ public partial class AdminViewModel : ViewModelBase
         McpToggles.Clear();
         foreach (var e in allEntries.OrderBy(x => x.Name, StringComparer.Ordinal))
             McpToggles.Add(new WorkspaceMcpToggleViewModel { ServerId = e.Id, Name = e.Name, IsEnabled = enabledIds.Contains(e.Id) });
+        foreach (var t in McpToggles) t.Toggled = () => _ = SaveWorkspaceMcpsAsync();
     }
 
     [RelayCommand]

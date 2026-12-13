@@ -408,6 +408,11 @@ public partial class WorkspaceProviderToggleViewModel : ViewModelBase
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private string _providerKind = string.Empty;
     [ObservableProperty] private bool _isEnabled;
+
+    /// <summary>Phase 153 - set by Admin so a toggle saves immediately.</summary>
+    public Action? Toggled { get; set; }
+
+    partial void OnIsEnabledChanged(bool value) => Toggled?.Invoke();
 }
 
 public partial class WorkspaceMcpToggleViewModel : ViewModelBase
@@ -415,6 +420,11 @@ public partial class WorkspaceMcpToggleViewModel : ViewModelBase
     [ObservableProperty] private string _serverId = string.Empty;
     [ObservableProperty] private string _name = string.Empty;
     [ObservableProperty] private bool _isEnabled;
+
+    /// <summary>Phase 153 - set by Admin so a toggle saves immediately.</summary>
+    public Action? Toggled { get; set; }
+
+    partial void OnIsEnabledChanged(bool value) => Toggled?.Invoke();
 }
 
 public partial class WorkspaceToggleItem : ViewModelBase
