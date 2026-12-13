@@ -7,366 +7,70 @@
              x:DataType="vm:MemoryViewModel"
              Background="{DynamicResource SurfaceBackground}">
 
-    <ScrollViewer Padding="32,24">
-        <StackPanel MaxWidth="800" Spacing="20">
+    <!-- Phase 153 - Memory as a gallery. The four tabs are chips; the page and the search run in the store. -->
+    <ctrl:GalleryView Title="Memory" Subtitle="{Binding Subtitle}"
+                      SearchText="{Binding SearchText, Mode=TwoWay}" SearchPlaceholder="{Binding SearchPlaceholder}"
+                      Chips="{Binding Chips}" ChipCommand="{Binding SelectChipCommand}"
+                      Items="{Binding Rows}" Paging="{Binding Paging}" IsEmpty="{Binding IsEmpty}"
+                      EmptyText="{Binding EmptyText}" RefreshCommand="{Binding RefreshCommand}"
+                      IsDrawerOpen="{Binding IsDrawerOpen}" CloseDrawerCommand="{Binding CloseDrawerCommand}"
+                      DrawerWidth="520"
+                      DrawerTitle="{Binding DrawerTitle}" DrawerSubtitle="{Binding DrawerSubtitle}"
+                      DrawerIcon="{x:Static ui:IconNames.Knowledge}">
 
-            <!-- Header -->
-            <DockPanel>
-                <Button DockPanel.Dock="Right"
-                        Content="Refresh"
-                        Command="{Binding RefreshCommand}"
-                        Padding="12,6" CornerRadius="6"
-                        Background="Transparent"
-                        Foreground="{DynamicResource TextPrimary}" />
-                <StackPanel>
-                    <TextBlock Text="Memory" FontSize="24" FontWeight="Bold"
-                               Foreground="{DynamicResource TextPrimary}" />
-                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}"
-                               Text="Patterns and instincts are learned automatically. Workspace memories are notes you add — injected into every chat session." />
-                </StackPanel>
-            </DockPanel>
+        <ctrl:GalleryView.HeaderActions>
+            <Button Classes="gpri" Content="+ Add note" Command="{Binding BeginAddCommand}" IsVisible="{Binding IsNotesTab}" />
+        </ctrl:GalleryView.HeaderActions>
 
-            <TextBlock Text="{Binding StatusMessage}"
-                       FontSize="11" Foreground="{DynamicResource TextMuted}"
-                       IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-
-            <!-- Tab bar -->
-            <StackPanel Orientation="Horizontal" Spacing="4">
-
-                <Button Command="{Binding SelectTabCommand}" CommandParameter="0"
-                        Padding="14,6" CornerRadius="6" FontSize="13" FontWeight="SemiBold"
-                        Background="{DynamicResource BrandPrimary}" Foreground="White"
-                        IsVisible="{Binding IsNotesTab}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Notes" />
-                        <Border Padding="5,1" CornerRadius="8" Background="White">
-                            <TextBlock Text="{Binding WorkspaceMemoryCount}" FontSize="10"
-                                       Foreground="{DynamicResource BrandPrimary}" />
-                        </Border>
-                    </StackPanel>
-                </Button>
-                <Button Command="{Binding SelectTabCommand}" CommandParameter="0"
-                        Padding="14,6" CornerRadius="6" FontSize="13" FontWeight="SemiBold"
-                        Background="{DynamicResource SurfaceCard}" Foreground="{DynamicResource TextSecondary}"
-                        IsVisible="{Binding !IsNotesTab}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Notes" />
-                        <Border Padding="5,1" CornerRadius="8"
-                                Background="{DynamicResource SurfaceBorder}">
-                            <TextBlock Text="{Binding WorkspaceMemoryCount}" FontSize="10"
-                                       Foreground="{DynamicResource TextSecondary}" />
-                        </Border>
-                    </StackPanel>
-                </Button>
-
-                <Button Command="{Binding SelectTabCommand}" CommandParameter="1"
-                        Padding="14,6" CornerRadius="6" FontSize="13" FontWeight="SemiBold"
-                        Background="{DynamicResource BrandPrimary}" Foreground="White"
-                        IsVisible="{Binding IsPatternsTab}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Patterns" />
-                        <Border Padding="5,1" CornerRadius="8" Background="White">
-                            <TextBlock Text="{Binding PatternCount}" FontSize="10"
-                                       Foreground="{DynamicResource BrandPrimary}" />
-                        </Border>
-                    </StackPanel>
-                </Button>
-                <Button Command="{Binding SelectTabCommand}" CommandParameter="1"
-                        Padding="14,6" CornerRadius="6" FontSize="13" FontWeight="SemiBold"
-                        Background="{DynamicResource SurfaceCard}" Foreground="{DynamicResource TextSecondary}"
-                        IsVisible="{Binding !IsPatternsTab}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Patterns" />
-                        <Border Padding="5,1" CornerRadius="8"
-                                Background="{DynamicResource SurfaceBorder}">
-                            <TextBlock Text="{Binding PatternCount}" FontSize="10"
-                                       Foreground="{DynamicResource TextSecondary}" />
-                        </Border>
-                    </StackPanel>
-                </Button>
-
-                <Button Command="{Binding SelectTabCommand}" CommandParameter="2"
-                        Padding="14,6" CornerRadius="6" FontSize="13" FontWeight="SemiBold"
-                        Background="{DynamicResource BrandPrimary}" Foreground="White"
-                        IsVisible="{Binding IsInstinctsTab}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Instincts" />
-                        <Border Padding="5,1" CornerRadius="8" Background="White">
-                            <TextBlock Text="{Binding InstinctCount}" FontSize="10"
-                                       Foreground="{DynamicResource BrandPrimary}" />
-                        </Border>
-                    </StackPanel>
-                </Button>
-                <Button Command="{Binding SelectTabCommand}" CommandParameter="2"
-                        Padding="14,6" CornerRadius="6" FontSize="13" FontWeight="SemiBold"
-                        Background="{DynamicResource SurfaceCard}" Foreground="{DynamicResource TextSecondary}"
-                        IsVisible="{Binding !IsInstinctsTab}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Instincts" />
-                        <Border Padding="5,1" CornerRadius="8"
-                                Background="{DynamicResource SurfaceBorder}">
-                            <TextBlock Text="{Binding InstinctCount}" FontSize="10"
-                                       Foreground="{DynamicResource TextSecondary}" />
-                        </Border>
-                    </StackPanel>
-                </Button>
-
-                <Button Command="{Binding SelectTabCommand}" CommandParameter="3"
-                        Padding="14,6" CornerRadius="6" FontSize="13" FontWeight="SemiBold"
-                        Background="{DynamicResource BrandPrimary}" Foreground="White"
-                        IsVisible="{Binding IsSummariesTab}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Summaries" />
-                        <Border Padding="5,1" CornerRadius="8" Background="White">
-                            <TextBlock Text="{Binding SummaryCount}" FontSize="10"
-                                       Foreground="{DynamicResource BrandPrimary}" />
-                        </Border>
-                    </StackPanel>
-                </Button>
-                <Button Command="{Binding SelectTabCommand}" CommandParameter="3"
-                        Padding="14,6" CornerRadius="6" FontSize="13" FontWeight="SemiBold"
-                        Background="{DynamicResource SurfaceCard}" Foreground="{DynamicResource TextSecondary}"
-                        IsVisible="{Binding !IsSummariesTab}">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <TextBlock Text="Summaries" />
-                        <Border Padding="5,1" CornerRadius="8"
-                                Background="{DynamicResource SurfaceBorder}">
-                            <TextBlock Text="{Binding SummaryCount}" FontSize="10"
-                                       Foreground="{DynamicResource TextSecondary}" />
-                        </Border>
-                    </StackPanel>
-                </Button>
-
-            </StackPanel>
-
-            <!-- ═══════════════════════════════════════════════ -->
-            <!-- TAB 1: Learned Patterns                         -->
-            <!-- ═══════════════════════════════════════════════ -->
-            <StackPanel Spacing="4" IsVisible="{Binding IsPatternsTab}">
-                <ItemsControl ItemsSource="{Binding Patterns}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="vm:PatternItemViewModel">
-                            <Border Margin="0,2" Padding="14,10" CornerRadius="8"
-                                    Background="{DynamicResource SurfaceCard}"
-                                    BorderBrush="{DynamicResource SurfaceBorder}"
-                                    BorderThickness="1">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right"
-                                            Content="Delete"
-                                            Command="{Binding $parent[ItemsControl].((vm:MemoryViewModel)DataContext).DeletePatternCommand}"
-                                            CommandParameter="{Binding}"
-                                            Padding="8,4" CornerRadius="4" FontSize="11"
-                                            Background="#44F44336"
-                                            Foreground="{DynamicResource StatusFail}"
-                                            VerticalAlignment="Top" />
-                                    <StackPanel Spacing="4">
-                                        <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right"
-                                                       FontSize="11"
-                                                       Foreground="{DynamicResource TextMuted}">
-                                                <Run Text="Confidence: " />
-                                                <Run Text="{Binding Confidence, StringFormat='{}{0:P0}'}" />
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Id}"
-                                                       FontSize="12" FontWeight="SemiBold"
-                                                       FontFamily="Consolas,Menlo,monospace"
-                                                       Foreground="{DynamicResource BrandPrimary}" />
-                                        </DockPanel>
-                                        <TextBlock Text="{Binding Pattern}"
-                                                   FontSize="13" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource TextPrimary}" />
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="No learned patterns yet"
-                           FontSize="13" Foreground="{DynamicResource TextMuted}"
-                           HorizontalAlignment="Center" Margin="0,20"
-                           IsVisible="{Binding !PatternCount}" />
-            </StackPanel>
-
-            <!-- ═══════════════════════════════════════════════ -->
-            <!-- TAB 2: Instincts                                -->
-            <!-- ═══════════════════════════════════════════════ -->
-            <StackPanel Spacing="4" IsVisible="{Binding IsInstinctsTab}">
-                <ItemsControl ItemsSource="{Binding Instincts}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="vm:InstinctItemViewModel">
-                            <Border Margin="0,2" Padding="14,10" CornerRadius="8"
-                                    Background="{DynamicResource SurfaceCard}"
-                                    BorderBrush="{DynamicResource SurfaceBorder}"
-                                    BorderThickness="1">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right"
-                                            Content="Delete"
-                                            Command="{Binding $parent[ItemsControl].((vm:MemoryViewModel)DataContext).DeleteInstinctCommand}"
-                                            CommandParameter="{Binding}"
-                                            Padding="8,4" CornerRadius="4" FontSize="11"
-                                            Background="#44F44336"
-                                            Foreground="{DynamicResource StatusFail}"
-                                            VerticalAlignment="Top" />
-                                    <StackPanel Spacing="4">
-                                        <DockPanel>
-                                            <TextBlock DockPanel.Dock="Right"
-                                                       FontSize="11"
-                                                       Foreground="{DynamicResource TextMuted}">
-                                                <Run Text="Confidence: " />
-                                                <Run Text="{Binding Confidence, StringFormat='{}{0:P0}'}" />
-                                            </TextBlock>
-                                            <TextBlock Text="{Binding Id}"
-                                                       FontSize="12" FontWeight="SemiBold"
-                                                       FontFamily="Consolas,Menlo,monospace"
-                                                       Foreground="{DynamicResource BrandPrimary}" />
-                                        </DockPanel>
-                                        <TextBlock FontSize="13" Foreground="{DynamicResource TextPrimary}" TextWrapping="Wrap">
-                                            <Run Text="When: " FontWeight="SemiBold" />
-                                            <Run Text="{Binding Trigger}" />
-                                        </TextBlock>
-                                        <TextBlock FontSize="13" Foreground="{DynamicResource TextSecondary}" TextWrapping="Wrap">
-                                            <Run Text="Do: " FontWeight="SemiBold" />
-                                            <Run Text="{Binding Action}" />
-                                        </TextBlock>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="No instincts yet"
-                           FontSize="13" Foreground="{DynamicResource TextMuted}"
-                           HorizontalAlignment="Center" Margin="0,20"
-                           IsVisible="{Binding !InstinctCount}" />
-            </StackPanel>
-
-            <!-- ═══════════════════════════════════════════════ -->
-            <!-- TAB 3: Session Summaries                        -->
-            <!-- ═══════════════════════════════════════════════ -->
-            <StackPanel Spacing="4" IsVisible="{Binding IsSummariesTab}">
-                <ItemsControl ItemsSource="{Binding Summaries}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="vm:SummaryItemViewModel">
-                            <Border Margin="0,2" Padding="14,10" CornerRadius="8"
-                                    Background="{DynamicResource SurfaceCard}"
-                                    BorderBrush="{DynamicResource SurfaceBorder}"
-                                    BorderThickness="1">
-                                <StackPanel Spacing="4">
-                                    <DockPanel>
-                                        <TextBlock DockPanel.Dock="Right"
-                                                   Text="{Binding StartedAt, StringFormat='{}{0:MMM d, HH:mm}'}"
-                                                   FontSize="11"
-                                                   Foreground="{DynamicResource TextMuted}" />
-                                        <TextBlock Text="{Binding SessionId}"
-                                                   FontSize="12" FontWeight="SemiBold"
-                                                   FontFamily="Consolas,Menlo,monospace"
-                                                   Foreground="{DynamicResource BrandPrimary}"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </DockPanel>
-                                    <StackPanel Orientation="Horizontal" Spacing="16">
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}">
-                                            <Run Text="Outcome: " />
-                                            <Run Text="{Binding Outcome}" FontWeight="SemiBold" />
-                                        </TextBlock>
-                                        <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}">
-                                            <Run Text="Turns: " />
-                                            <Run Text="{Binding TurnCount}" />
-                                        </TextBlock>
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding ToolsUsed}"
-                                               FontSize="11" TextWrapping="Wrap"
-                                               Foreground="{DynamicResource TextMuted}"
-                                               IsVisible="{Binding ToolsUsed, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="No session summaries yet"
-                           FontSize="13" Foreground="{DynamicResource TextMuted}"
-                           HorizontalAlignment="Center" Margin="0,20"
-                           IsVisible="{Binding !SummaryCount}" />
-            </StackPanel>
-
-            <!-- ═══════════════════════════════════════════════ -->
-            <!-- TAB 0: Notes (user-added workspace memory)       -->
-            <!-- ═══════════════════════════════════════════════ -->
-            <StackPanel Spacing="12" IsVisible="{Binding IsNotesTab}">
-
-                <!-- Add form -->
-                <Border Padding="16,12" CornerRadius="8"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}"
-                        BorderThickness="1">
+        <ctrl:GalleryView.CardTemplate>
+            <DataTemplate DataType="vm:MemoryRowViewModel">
+                <Button Classes="gcard"
+                        Command="{Binding $parent[ctrl:GalleryView].((vm:MemoryViewModel)DataContext).SelectRowCommand}"
+                        CommandParameter="{Binding}">
                     <StackPanel Spacing="8">
-                        <TextBlock Text="Add a memory note" FontSize="12" FontWeight="SemiBold"
+                        <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="SemiBold" TextWrapping="Wrap" MaxLines="2"
+                                   TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimary}" />
+                        <TextBlock Text="{Binding Body}" FontSize="12" LineHeight="18" MaxLines="3"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
                                    Foreground="{DynamicResource TextSecondary}" />
-                        <TextBox Text="{Binding NewMemoryText}"
-                                 PlaceholderText="e.g. Always check the README before suggesting changes"
-                                 AcceptsReturn="True" MinHeight="56" TextWrapping="Wrap"
-                                 FontSize="13" />
-                        <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
-                            <CheckBox IsChecked="{Binding NewMemoryIsPrivate}" FontSize="12"
-                                      Foreground="{DynamicResource TextSecondary}"
-                                      Content="Private (only injected for me)" />
-                            <Button Content="Save"
-                                    Command="{Binding AddWorkspaceMemoryCommand}"
-                                    IsEnabled="{Binding NewMemoryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                    Padding="16,6" CornerRadius="6" FontSize="12"
-                                    Background="{DynamicResource BrandPrimary}" Foreground="White" />
-                        </StackPanel>
+                        <Border Classes="gmeta" HorizontalAlignment="Left"><TextBlock Text="{Binding Meta}" /></Border>
                     </StackPanel>
-                </Border>
+                </Button>
+            </DataTemplate>
+        </ctrl:GalleryView.CardTemplate>
 
-                <!-- List -->
-                <ItemsControl ItemsSource="{Binding WorkspaceMemories}">
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate DataType="vm:WorkspaceMemoryItemViewModel">
-                            <Border Margin="0,2" Padding="14,10" CornerRadius="8"
-                                    Background="{DynamicResource SurfaceCard}"
-                                    BorderBrush="{DynamicResource SurfaceBorder}"
-                                    BorderThickness="1">
-                                <DockPanel>
-                                    <Button DockPanel.Dock="Right"
-                                            Content="Delete"
-                                            Command="{Binding $parent[ItemsControl].((vm:MemoryViewModel)DataContext).DeleteWorkspaceMemoryCommand}"
-                                            CommandParameter="{Binding}"
-                                            Padding="8,4" CornerRadius="4" FontSize="11"
-                                            Background="#44F44336"
-                                            Foreground="{DynamicResource StatusFail}"
-                                            VerticalAlignment="Top" />
-                                    <StackPanel Spacing="4">
-                                        <TextBlock Text="{Binding Content}"
-                                                   FontSize="13" TextWrapping="Wrap"
-                                                   Foreground="{DynamicResource TextPrimary}" />
-                                        <StackPanel Orientation="Horizontal" Spacing="10">
-                                            <Border Padding="6,2" CornerRadius="4"
-                                                    Background="{DynamicResource SurfaceBorder}">
-                                                <TextBlock Text="{Binding Layer}" FontSize="10"
-                                                           Foreground="{DynamicResource TextSecondary}" />
-                                            </Border>
-                                            <ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Private}" Size="11"
-                                                  IsVisible="{Binding IsPrivate}"
-                                                  Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
-                                            <ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Public}" Size="11"
-                                                  IsVisible="{Binding !IsPrivate}"
-                                                  Foreground="{DynamicResource TextMuted}" VerticalAlignment="Center" />
-                                            <TextBlock Text="{Binding CreatedAt, StringFormat='{}{0:MMM d, yyyy}'}"
-                                                       FontSize="11" Foreground="{DynamicResource TextMuted}" />
-                                        </StackPanel>
-                                    </StackPanel>
-                                </DockPanel>
-                            </Border>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock Text="No workspace memories yet — add notes above and they'll be injected into every chat session"
-                           FontSize="13" Foreground="{DynamicResource TextMuted}"
-                           TextWrapping="Wrap" HorizontalAlignment="Center" Margin="0,20"
-                           IsVisible="{Binding !WorkspaceMemoryCount}" />
-            </StackPanel>
+        <ctrl:GalleryView.DrawerBody>
+            <Panel>
+                <!-- Detail -->
+                <StackPanel Spacing="12" IsVisible="{Binding !IsAdding}">
+                    <SelectableTextBlock Text="{Binding SelectedRow.Body}" TextWrapping="Wrap" FontSize="14" LineHeight="22"
+                                         Foreground="{DynamicResource TextPrimary}" />
+                    <Border Classes="gmeta" HorizontalAlignment="Left"><TextBlock Text="{Binding SelectedRow.Meta}" /></Border>
+                </StackPanel>
+                <!-- Add note -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsAdding}">
+                    <TextBlock Text="Notes are added to every chat, so keep them short and useful." FontSize="12"
+                               Foreground="{DynamicResource TextMuted}" TextWrapping="Wrap" />
+                    <TextBox Text="{Binding NewMemoryText, Mode=TwoWay}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="140"
+                             PlaceholderText="e.g. Always check the README before suggesting changes" FontSize="13" />
+                    <CheckBox IsChecked="{Binding NewMemoryIsPrivate}" FontSize="12"
+                              Foreground="{DynamicResource TextSecondary}" Content="Private (only used for me)" />
+                </StackPanel>
+            </Panel>
+        </ctrl:GalleryView.DrawerBody>
 
-        </StackPanel>
-    </ScrollViewer>
-
+        <ctrl:GalleryView.DrawerFooter>
+            <Panel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsAdding}">
+                    <Button Classes="gpri" Content="Save note" Command="{Binding AddNoteCommand}"
+                            IsEnabled="{Binding NewMemoryText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Button Classes="gsec" Content="Cancel" Command="{Binding CloseDrawerCommand}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding !IsAdding}">
+                    <Button Classes="gdanger" Content="Delete" Command="{Binding DeleteSelectedCommand}"
+                            IsVisible="{Binding SelectedRow.CanDelete}" />
+                </StackPanel>
+            </Panel>
+        </ctrl:GalleryView.DrawerFooter>
+    </ctrl:GalleryView>
 </UserControl>
