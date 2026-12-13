@@ -69,7 +69,69 @@ public partial class WorkflowsViewModel : ViewModelBase
             OpenSessionRequested?.Invoke(this, sessionId);
     }
 
+    /// <summary>Every workflow the store returned (newest first, capped at 200); the page slices this.</summary>
     public ObservableCollection<WorkflowItemViewModel> Workflows { get; } = [];
+
+    /// <summary>The workflows on the current page (after search and chip).</summary>
+    public ObservableCollection<WorkflowItemViewModel> PageWorkflows { get; } = [];
+
+    /// <summary>Phase 153 - All / Active / Needs review / Done / Stopped chips with counts.</summary>
+    public ObservableCollection<GalleryChip> Chips { get; } = [];
+
+    public GalleryPaging Paging { get; } = new() { Noun = "workflows" };
+
+    [ObservableProperty] private string _searchText = string.Empty;
+    [ObservableProperty] private bool _isDrawerOpen;
+    [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private string _subtitle = string.Empty;
+
+    private string _category = "all";
+
+    public string DrawerTitle => IsCreating ? "New workflow" : SelectedWorkflow?.Goal ?? string.Empty;
+    public string DrawerSubtitle => IsCreating ? "Give an AI team a goal"
+        : SelectedWorkflow is null ? string.Empty : $"{SelectedWorkflow.StatusName} - {SelectedWorkflow.Subtitle}";
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter(resetPage: true);
+
+    private static string CategoryOf(WorkflowStatus status) => status switch
+    {
+        WorkflowStatus.Planning or WorkflowStatus.Running => "active",
+        WorkflowStatus.AwaitingHuman => "review",
+        WorkflowStatus.Completed => "done",
+        WorkflowStatus.Failed or WorkflowStatus.Cancelled => "stopped",
+        _ => "active",
+    };
+
+    [RelayCommand]
+    private void SelectChip(GalleryChip chip)
+    {
+        if (chip is null) return;
+        _category = chip.Key;
+        foreach (var c in Chips) c.IsSelected = c.Key == chip.Key;
+        ApplyFilter(resetPage: true);
+    }
+
+    [RelayCommand]
+    private void CloseDrawer()
+    {
+        IsDrawerOpen = false;
+        IsCreating = false;
+        ShowExport = false;
+        SelectedWorkflow = null;
+    }
+
+    private void ApplyFilter(bool resetPage)
+    {
+        var q = SearchText.Trim();
+        var matched = Workflows.Where(w =>
+            (_category == "all" || CategoryOf(w.Status) == _category)
+            && (q.Length == 0 || w.Goal.Contains(q, StringComparison.OrdinalIgnoreCase))).ToList();
+
+        Paging.SetTotal(matched.Count, resetPage);
+        PageWorkflows.Clear();
+        foreach (var w in Paging.Slice(matched)) PageWorkflows.Add(w);
+        IsEmpty = matched.Count == 0;
+    }
 
     public WorkflowsViewModel(
         IWorkflowStore store,
@@ -87,6 +149,7 @@ public partial class WorkflowsViewModel : ViewModelBase
         _sessionNotifier = sessionNotifier;
         _artifactStore = artifactStore;
         _activeContext = activeContext;
+        Paging.Changed += (_, _) => ApplyFilter(resetPage: false);
         LoadAll();
     }
 
@@ -101,6 +164,8 @@ public partial class WorkflowsViewModel : ViewModelBase
         IsCreating = false;
         ShowExport = false;
         SelectedWorkflow = workflow;
+        ActiveTab = "plan";
+        IsDrawerOpen = workflow is not null;
     }
 
     // ── Create ───────────────────────────────────────────────────────────
@@ -110,13 +175,14 @@ public partial class WorkflowsViewModel : ViewModelBase
     {
         IsCreating = true;
         SelectedWorkflow = null;
+        IsDrawerOpen = true;
         ShowExport = false;
         CreateGoal = string.Empty;
         StatusMessage = string.Empty;
     }
 
     [RelayCommand]
-    private void CancelCreate() => IsCreating = false;
+    private void CancelCreate() => CloseDrawer();
 
     [RelayCommand]
     private async Task ConfirmCreateAsync()
@@ -135,6 +201,7 @@ public partial class WorkflowsViewModel : ViewModelBase
         StatusMessage = "Workflow created — the scheduler will pick it up on its next poll tick.";
         LoadAll();
         SelectedWorkflow = Workflows.FirstOrDefault(w => w.Id == workflow.Id);
+        IsDrawerOpen = SelectedWorkflow is not null;
         if (SelectedWorkflow is not null)
             await LoadDetailAsync(SelectedWorkflow).ConfigureAwait(true);
     }
@@ -158,6 +225,7 @@ public partial class WorkflowsViewModel : ViewModelBase
             StatusMessage = "Plan generated — review the steps below, then Save or Resume to run.";
             LoadAll();
             SelectedWorkflow = Workflows.FirstOrDefault(w => w.Id == workflow.Id);
+            IsDrawerOpen = SelectedWorkflow is not null;
             if (SelectedWorkflow is not null)
                 await LoadDetailAsync(SelectedWorkflow).ConfigureAwait(true);
         }
@@ -283,6 +351,8 @@ public partial class WorkflowsViewModel : ViewModelBase
 
     partial void OnSelectedWorkflowChanged(WorkflowItemViewModel? value)
     {
+        OnPropertyChanged(nameof(DrawerTitle));
+        OnPropertyChanged(nameof(DrawerSubtitle));
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(HasNoSelection));
         OnPropertyChanged(nameof(RunButtonLabel));
@@ -295,6 +365,8 @@ public partial class WorkflowsViewModel : ViewModelBase
 
     partial void OnIsCreatingChanged(bool value)
     {
+        OnPropertyChanged(nameof(DrawerTitle));
+        OnPropertyChanged(nameof(DrawerSubtitle));
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(HasNoSelection));
     }
@@ -354,6 +426,16 @@ public partial class WorkflowsViewModel : ViewModelBase
         WorkflowCount = Workflows.Count;
         if (previousId is not null)
             SelectedWorkflow = Workflows.FirstOrDefault(w => w.Id == previousId);
+
+        Subtitle = $"{WorkflowCount} workflows - the scheduler keeps each one moving on its own";
+        Chips.Clear();
+        Chips.Add(new GalleryChip("all", "All", Workflows.Count));
+        Chips.Add(new GalleryChip("active", "Active", Workflows.Count(w => CategoryOf(w.Status) == "active")));
+        Chips.Add(new GalleryChip("review", "Needs review", Workflows.Count(w => CategoryOf(w.Status) == "review")));
+        Chips.Add(new GalleryChip("done", "Done", Workflows.Count(w => CategoryOf(w.Status) == "done")));
+        Chips.Add(new GalleryChip("stopped", "Stopped", Workflows.Count(w => CategoryOf(w.Status) == "stopped")));
+        foreach (var c in Chips) c.IsSelected = c.Key == _category;
+        ApplyFilter(resetPage: false);
     }
 
     private async Task LoadDetailAsync(WorkflowItemViewModel item)
