@@ -229,7 +229,24 @@ public partial class SettingsViewModel : ViewModelBase
         OnPropertyChanged(nameof(IsGeneralTab));
         OnPropertyChanged(nameof(IsProvidersTab));
         OnPropertyChanged(nameof(IsConnectionTab));
+        OnPropertyChanged(nameof(PageMaxWidth));
     }
+
+    /// <summary>Providers is a card grid (wider); General and Connection stay a narrow form.</summary>
+    public double PageMaxWidth => IsProvidersTab ? 880 : 640;
+
+    /// <summary>Phase 153 - "Add provider" opens in the drawer.</summary>
+    [ObservableProperty] private bool _isAddProviderOpen;
+
+    [RelayCommand]
+    private void OpenAddProvider()
+    {
+        StatusMessage = string.Empty;
+        IsAddProviderOpen = true;
+    }
+
+    [RelayCommand]
+    private void CloseAddProvider() => IsAddProviderOpen = false;
 
     [RelayCommand]
     private void SelectTab(string tab) => SelectedTab = int.Parse(tab, CultureInfo.InvariantCulture);
@@ -558,6 +575,7 @@ public partial class SettingsViewModel : ViewModelBase
         }
 
         StatusMessage = $"Provider '{SelectedProvider}' added.";
+        IsAddProviderOpen = false;
     }
 
     [RelayCommand]
