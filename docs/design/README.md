@@ -511,9 +511,9 @@ Roadmap Phase 149. Mocked here first per this folder's usual process, identicall
 ### Phase 153 – Agents and Admin (mock)
 - **Gallery + drawer** now also covers Agents (role-coloured cards, tool badges, *Chat as* / *Run…*), Orchestration (teams + starter templates), Workflows (status chips: Running / Needs you / Done), Providers (status cards; *Add provider* opens in the drawer), Workspaces and Platform/System Integrations (empty state offers *Add the first one*).
 - **Users** is a table (person, role, status, signed-in, joined, "⋯" menu); a row opens the drawer, *Invite* opens an invite form.
-- **Settings screens** lay sections in a responsive grid; Governance and Trust Boundary show a sticky *Unsaved changes* bar; Diagnostics leads with a status summary.
+- **Settings screens** lay sections in a responsive grid; every setting saves immediately (decided 2026-12-13: no save bar, no Unsaved changes state); Diagnostics leads with a status summary.
 - **Command Center** adds a *Needs attention* panel beside the activity table.
-- Mock toggles: *Drawer*, *New form*, *Member view* (Agents), *Unsaved changes* (Governance/Trust).
+- Mock toggles: *Drawer*, *New form*, *Member view* (Agents).
 
 ### Phase 153 (detail) and Phase 154 (sessions) – One session list, full-width tabbed detail (mock)
 - **Sessions.** A chat "as an agent" and an agent run are the same object, so the rail has one list. Agent runs carry a status dot (running / needs you / done) and an agent glyph; **Recent** has All / Chats / Agent runs chips; folders and the project page (tab renamed **Sessions**) hold both kinds. Agents mode uses the **same list component** under its library pages (same header, chips, rows and date groups), opening filtered to Agent runs. (A cross-app "needs you" surface is deliberately not in the rail yet - it stays on Admin > Command Center's *Needs attention* panel until that is designed.)

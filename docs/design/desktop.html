@@ -287,8 +287,6 @@
   .utbl .rowmenu{width:28px;height:28px;border-radius:7px;border:none;background:transparent;color:var(--t2);cursor:pointer;display:inline-flex;align-items:center;justify-content:center} .utbl .rowmenu:hover{background:var(--hover)} .utbl .rowmenu svg{width:16px;height:16px}
   .sgrid{padding:0 22px 26px;display:grid;grid-template-columns:repeat(auto-fit,minmax(470px,1fr));gap:14px;align-items:start}
   .sgrid .fsec{margin:0}
-  .sbar{position:sticky;bottom:0;display:flex;align-items:center;gap:10px;padding:12px 22px;border-top:1px solid var(--border);background:var(--card);box-shadow:0 -6px 18px rgba(0,0,0,.08);font-size:12.5px;color:var(--t2)}
-  .sbar .sp{flex:1}
   .ovgrid{display:flex;flex-wrap:wrap;gap:14px;padding:0 22px 22px;align-items:flex-start} .ovgrid .tablewrap{flex:2 1 560px;min-width:0} .ovgrid .attn{flex:1 1 280px}
   .ovgrid .tablewrap{margin:0}
   .attn{border:1px solid var(--border);border-radius:11px;background:var(--card);padding:14px 16px}
@@ -1384,7 +1382,7 @@ function pagerHTML(from,cnt,total,pages){
 }
 
 /* ---- Phase 153: Agents + Admin on the gallery/drawer/table patterns ---- */
-let gNew=false, gDirty=false;
+let gNew=false;
 function openGNew(){ gNew=true; gSel=-1; render(); }
 const GALMAP={Skills:'skills',Tools:'tools','Code Templates':'templates',Documents:'documents',Memory:'memory',Artifacts:'artifacts',
   Agents:'agentlib',Orchestration:'orchestration',Workflows:'workflows',Providers:'providers',Workspaces:'workspaces','Platform Integrations':'platformint','System Integrations':'systemint'};
@@ -1587,10 +1585,9 @@ function fsecHTML(secs){
 }
 function settingsHTML(s){
   /* Phase 153: sections sit in a responsive grid (two or more columns on a wide window) instead of one 760px column;
-     Governance and Trust Boundary get a sticky save bar when something changed; Diagnostics leads with a status summary. */
+     Every setting saves as soon as it changes (no save bar); Diagnostics leads with a status summary. */
   const strip = s.t==='Diagnostics' ? `<div class="stats"><div class="stat"><div class="lab">Healthy</div><div class="val">3</div></div><div class="stat"><div class="lab">Failing</div><div class="val" style="color:var(--fail)">1</div></div><div class="stat"><div class="lab">Offline</div><div class="val">1</div></div><div class="stat"><div class="lab">Last checked</div><div class="val" style="font-size:16px;padding-top:6px">just now</div></div></div>` : '';
-  const bar = (s.t==='Governance'||s.t==='Trust Boundary') && gDirty ? `<div class="sbar"><span><b>Unsaved changes</b> - they apply to everyone in this workspace once saved.</span><span class="sp"></span><button class="btn" onclick="gDirty=false;render()">Discard</button><button class="btn pri" onclick="gDirty=false;render()">Save changes</button></div>` : '';
-  return `${phHTML(s)}${strip}<div class="sgrid">${fsecHTML(s.secs)}</div>${bar}`;
+  return `${phHTML(s)}${strip}<div class="sgrid">${fsecHTML(s.secs)}</div>`;
 }
 
 /* Orchestration's detail pane is richer than a generic Browse detail —
@@ -2478,10 +2475,7 @@ function renderInner(){
       +`<span class="tsep"></span>`
       +[['overview','Overview'],['activity','Activity']].map(([k,t])=>`<button class="cbtn${homeTab===k?' on':''}" onclick="setHomeTab('${k}')">${t}</button>`).join('')
       +`<button class="cbtn${homeGlance?' on':''}" onclick="toggleGlance()">At a glance</button>`;
-  } else if(cur==='governance'||cur==='trust'){
-    ct.style.display='flex';
-    ct.innerHTML=`<button class="cbtn${gDirty?' on':''}" onclick="gDirty=!gDirty;render()">Unsaved changes</button>`;
-  } else if(S[cur].g==='knowledge'){
+    } else if(S[cur].g==='knowledge'){
     ct.style.display='flex';
     ct.innerHTML=`<button class="cbtn${gSel>=0?' on':''}" onclick="gSel>=0?closeG():openG(0)">Drawer</button><button class="cbtn${gMember?' on':''}" onclick="toggleGMember()">Member view</button>`;
   } else { ct.style.display='none'; ct.innerHTML=''; }
