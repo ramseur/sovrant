@@ -44,7 +44,94 @@ public partial class OrchestrationViewModel : ViewModelBase
     public bool HasSelection => SelectedTeam is not null && !ShowSwarmConfig && !IsCreating;
     public bool HasNoSelection => SelectedTeam is null && !ShowSwarmConfig && !IsCreating;
 
+    /// <summary>Every team (the page slices this).</summary>
     public ObservableCollection<TeamItemViewModel> Teams { get; } = [];
+
+    /// <summary>The teams on the current page (after search and chip).</summary>
+    public ObservableCollection<TeamItemViewModel> PageTeams { get; } = [];
+
+    /// <summary>Phase 153 - All / Sequential / Parallel / Swarm chips with counts.</summary>
+    public ObservableCollection<GalleryChip> Chips { get; } = [];
+
+    public GalleryPaging Paging { get; } = new() { Noun = "teams" };
+
+    [ObservableProperty] private string _searchText = string.Empty;
+    [ObservableProperty] private bool _isDrawerOpen;
+    [ObservableProperty] private bool _isEmpty;
+    [ObservableProperty] private string _subtitle = string.Empty;
+
+    /// <summary>Drawer tab for a team: 0 Overview, 1 Members, 2 Run.</summary>
+    [ObservableProperty] private int _drawerTab;
+
+    private string _category = "all";
+
+    public bool IsOverviewTab => DrawerTab == 0;
+    public bool IsMembersTab => DrawerTab == 1;
+    public bool IsRunTab => DrawerTab == 2;
+
+    /// <summary>True while the drawer shows a team (not the create form or the swarm defaults).</summary>
+    public bool ShowsTeam => HasSelection;
+
+    public string DrawerTitle => IsCreating ? "New team"
+        : ShowSwarmConfig ? "Swarm defaults"
+        : SelectedTeam?.Name ?? string.Empty;
+
+    public string DrawerSubtitle => IsCreating ? "Pick a name and how the team runs"
+        : ShowSwarmConfig ? "Inherited by new teams"
+        : SelectedTeam is null ? string.Empty : $"{SelectedTeam.ModeLabel} - {SelectedTeam.Subtitle}";
+
+    partial void OnDrawerTabChanged(int value)
+    {
+        OnPropertyChanged(nameof(IsOverviewTab));
+        OnPropertyChanged(nameof(IsMembersTab));
+        OnPropertyChanged(nameof(IsRunTab));
+    }
+
+    partial void OnSearchTextChanged(string value) => ApplyFilter(resetPage: true);
+
+    [RelayCommand]
+    private void SelectTab(string tab) => DrawerTab = int.Parse(tab, System.Globalization.CultureInfo.InvariantCulture);
+
+    [RelayCommand]
+    private void SelectChip(GalleryChip chip)
+    {
+        if (chip is null) return;
+        _category = chip.Key;
+        foreach (var c in Chips) c.IsSelected = c.Key == chip.Key;
+        ApplyFilter(resetPage: true);
+    }
+
+    [RelayCommand]
+    private void CloseDrawer()
+    {
+        IsDrawerOpen = false;
+        IsCreating = false;
+        IsAddingMember = false;
+        ShowSwarmConfig = false;
+        SelectedTeam = null;
+    }
+
+    private void RaiseDrawerHeader()
+    {
+        OnPropertyChanged(nameof(DrawerTitle));
+        OnPropertyChanged(nameof(DrawerSubtitle));
+        OnPropertyChanged(nameof(ShowsTeam));
+    }
+
+    private void ApplyFilter(bool resetPage)
+    {
+        var q = SearchText.Trim();
+        var matched = Teams.Where(t =>
+            (_category == "all" || string.Equals(t.RunModeName, _category, StringComparison.OrdinalIgnoreCase))
+            && (q.Length == 0
+                || t.Name.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || t.Description.Contains(q, StringComparison.OrdinalIgnoreCase))).ToList();
+
+        Paging.SetTotal(matched.Count, resetPage);
+        PageTeams.Clear();
+        foreach (var t in Paging.Slice(matched)) PageTeams.Add(t);
+        IsEmpty = matched.Count == 0;
+    }
     public ObservableCollection<AgentTemplateOptionViewModel> TemplateOptions { get; } = [];
 
     public IReadOnlyList<string> RunModeOptions { get; } =
@@ -77,6 +164,7 @@ public partial class OrchestrationViewModel : ViewModelBase
         _orchestrator = orchestrator;
         _templateRegistry = templateRegistry;
         _activeContext = activeContext;
+        Paging.Changed += (_, _) => ApplyFilter(resetPage: false);
         LoadSwarmConfig();
         LoadTemplateOptions();
         LoadAll();
@@ -101,14 +189,12 @@ public partial class OrchestrationViewModel : ViewModelBase
         RunStatus = string.Empty;
         RunOutput = string.Empty;
         SelectedTeam = team;
+        DrawerTab = 0;
+        IsDrawerOpen = team is not null;
     }
 
     [RelayCommand]
-    private void ShowTeamView()
-    {
-        ShowSwarmConfig = false;
-        IsCreating = false;
-    }
+    private void ShowTeamView() => CloseDrawer();
 
     [RelayCommand]
     private void ShowDefaultsView()
@@ -116,6 +202,7 @@ public partial class OrchestrationViewModel : ViewModelBase
         ShowSwarmConfig = true;
         SelectedTeam = null;
         IsCreating = false;
+        IsDrawerOpen = true;
     }
 
     // ── Create team ────────────────────────────────────────────────────────
@@ -125,6 +212,8 @@ public partial class OrchestrationViewModel : ViewModelBase
     {
         IsCreating = true;
         ShowSwarmConfig = false;
+        SelectedTeam = null;
+        IsDrawerOpen = true;
         CreateName = string.Empty;
         CreateDescription = string.Empty;
         CreateRunModeName = nameof(TeamRunMode.Parallel);
@@ -132,7 +221,7 @@ public partial class OrchestrationViewModel : ViewModelBase
     }
 
     [RelayCommand]
-    private void CancelCreate() => IsCreating = false;
+    private void CancelCreate() => CloseDrawer();
 
     [RelayCommand]
     private void ConfirmCreate()
@@ -160,6 +249,8 @@ public partial class OrchestrationViewModel : ViewModelBase
         StatusMessage = $"Created team '{name}'.";
         LoadAll();
         SelectedTeam = Teams.FirstOrDefault(t => t.TeamId == team.Id);
+        DrawerTab = 1; // straight to Members: a new team is empty
+        IsDrawerOpen = SelectedTeam is not null;
     }
 
     // ── Add member ─────────────────────────────────────────────────────────
@@ -268,6 +359,7 @@ public partial class OrchestrationViewModel : ViewModelBase
         _teamRegistry.RemoveTeam(team.TeamId);
         StatusMessage = $"Removed team '{team.Name}'.";
         SelectedTeam = null;
+        IsDrawerOpen = false;
         LoadAll();
     }
 
@@ -311,6 +403,7 @@ public partial class OrchestrationViewModel : ViewModelBase
 
     partial void OnSelectedTeamChanged(TeamItemViewModel? value)
     {
+        RaiseDrawerHeader();
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(HasNoSelection));
         RunTeamCommand.NotifyCanExecuteChanged();
@@ -318,12 +411,14 @@ public partial class OrchestrationViewModel : ViewModelBase
 
     partial void OnShowSwarmConfigChanged(bool value)
     {
+        RaiseDrawerHeader();
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(HasNoSelection));
     }
 
     partial void OnIsCreatingChanged(bool value)
     {
+        RaiseDrawerHeader();
         OnPropertyChanged(nameof(HasSelection));
         OnPropertyChanged(nameof(HasNoSelection));
     }
@@ -359,6 +454,14 @@ public partial class OrchestrationViewModel : ViewModelBase
         TeamCount = Teams.Count;
         if (previousTeamId is not null)
             SelectedTeam = Teams.FirstOrDefault(x => x.TeamId == previousTeamId);
+
+        Subtitle = $"{TeamCount} teams - run solo, in sequence, in parallel, or as a swarm";
+        Chips.Clear();
+        Chips.Add(new GalleryChip("all", "All", Teams.Count));
+        foreach (var mode in RunModeOptions)
+            Chips.Add(new GalleryChip(mode, mode, Teams.Count(t => t.RunModeName == mode)));
+        foreach (var c in Chips) c.IsSelected = c.Key == _category;
+        ApplyFilter(resetPage: false);
     }
 
     private void LoadTemplateOptions()

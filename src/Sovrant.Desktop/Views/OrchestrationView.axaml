@@ -1,118 +1,67 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:views="using:Sovrant.Desktop.Views"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:ui="using:Sovrant.Api.Ui"
              xmlns:vm="using:Sovrant.Desktop.ViewModels"
-             xmlns:conv="using:Sovrant.Desktop.Converters"
+             xmlns:ctrl="using:Sovrant.Desktop.Controls"
              x:Class="Sovrant.Desktop.Views.OrchestrationView"
              x:DataType="vm:OrchestrationViewModel"
              Background="{DynamicResource SurfaceBackground}">
 
-    <DockPanel>
-        <StackPanel DockPanel.Dock="Top" Margin="32,24,32,0" Spacing="8">
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6">
-                    <TextBlock Text="{Binding TeamCount}" FontSize="12"
-                               Foreground="{DynamicResource TextSecondary}"
-                               VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <Button Content="Team" ToolTip.Tip="Team list"
-                            Command="{Binding ShowTeamViewCommand}"
-                            Padding="10,5" CornerRadius="6" FontSize="12" FontWeight="SemiBold"
-                            Background="{Binding !ShowSwarmConfig, Converter={x:Static conv:BoolToTabBrushConverter.Instance}}"
-                            Foreground="{Binding !ShowSwarmConfig, Converter={x:Static conv:BoolToTabBrushConverter.Foreground}}"
-                            BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1" />
-                    <Button Content="Defaults" ToolTip.Tip="Swarm defaults"
-                            Command="{Binding ShowDefaultsViewCommand}"
-                            Padding="10,5" CornerRadius="6" FontSize="12" FontWeight="SemiBold"
-                            Background="{Binding ShowSwarmConfig, Converter={x:Static conv:BoolToTabBrushConverter.Instance}}"
-                            Foreground="{Binding ShowSwarmConfig, Converter={x:Static conv:BoolToTabBrushConverter.Foreground}}"
-                            BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1" />
-                    <Button Content="+ New" ToolTip.Tip="New team"
-                            Command="{Binding StartCreateCommand}"
-                            Padding="10,5" CornerRadius="6" FontSize="12" FontWeight="SemiBold"
-                            Background="{DynamicResource BrandPrimary}" Foreground="White" />
-                    <Button Content="Refresh"
-                            Command="{Binding RefreshCommand}"
-                            Padding="10,5" CornerRadius="6" FontSize="12"
-                            Background="Transparent" Foreground="{DynamicResource TextPrimary}" />
-                </StackPanel>
-                <StackPanel>
-                    <TextBlock Text="Orchestration" FontSize="24" FontWeight="Bold"
-                               Foreground="{DynamicResource TextPrimary}" />
-                    <TextBlock FontSize="12" Foreground="{DynamicResource TextSecondary}"
-                               Text="Teams run solo, sequentially, or as a swarm when Swarm is enabled." />
-                </StackPanel>
-            </DockPanel>
-            <TextBlock Text="{Binding StatusMessage}" FontSize="11"
-                       Foreground="{DynamicResource TextMuted}"
-                       IsVisible="{Binding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-        </StackPanel>
+    <!-- Phase 153 - Teams as a card gallery. A team opens in the wide drawer (Overview, Members, Run);
+         "+ New team" and "Swarm defaults" use the same drawer. -->
+    <ctrl:GalleryView Title="Orchestration" Subtitle="{Binding Subtitle}"
+                      SearchText="{Binding SearchText, Mode=TwoWay}" SearchPlaceholder="Search teams…"
+                      Chips="{Binding Chips}" ChipCommand="{Binding SelectChipCommand}"
+                      Items="{Binding PageTeams}" Paging="{Binding Paging}" IsEmpty="{Binding IsEmpty}"
+                      EmptyText="No teams yet - click + New team to create one" RefreshCommand="{Binding RefreshCommand}"
+                      IsDrawerOpen="{Binding IsDrawerOpen}" CloseDrawerCommand="{Binding CloseDrawerCommand}"
+                      DrawerWidth="700"
+                      DrawerTitle="{Binding DrawerTitle}" DrawerSubtitle="{Binding DrawerSubtitle}"
+                      DrawerIcon="{x:Static ui:IconNames.Orchestration}">
 
-        <Grid Margin="32,12,32,24" ColumnDefinitions="320,12,*">
+        <ctrl:GalleryView.HeaderActions>
+            <StackPanel Orientation="Horizontal" Spacing="8">
+                <Button Classes="gsec" Content="Swarm defaults" Command="{Binding ShowDefaultsViewCommand}" />
+                <Button Classes="gpri" Content="+ New team" Command="{Binding StartCreateCommand}" />
+            </StackPanel>
+        </ctrl:GalleryView.HeaderActions>
 
-            <!-- Master: teams list -->
-            <Border Grid.Column="0" CornerRadius="10"
-                    Background="{DynamicResource SurfaceCard}"
-                    BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1"
-                    Padding="8">
-                <ScrollViewer>
-                    <StackPanel Spacing="4">
-                        <TextBlock Text="No teams yet. Click + New to create one."
-                                   FontSize="12" TextWrapping="Wrap" Margin="8"
-                                   Foreground="{DynamicResource TextSecondary}"
-                                   IsVisible="{Binding !TeamCount}" />
-
-                        <ItemsControl ItemsSource="{Binding Teams}">
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate DataType="vm:TeamItemViewModel">
-                                    <Button Command="{Binding $parent[UserControl].((vm:OrchestrationViewModel)DataContext).SelectTeamCommand}"
-                                            CommandParameter="{Binding}"
-                                            HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                                            Padding="10,8" Margin="0,2" CornerRadius="6"
-                                            Background="Transparent" BorderThickness="0" Cursor="Hand">
-                                        <StackPanel Spacing="4">
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <Border Padding="6,2" CornerRadius="4"
-                                                        Background="{DynamicResource BrandPrimary}">
-                                                    <TextBlock Text="{Binding ModeLabel}"
-                                                               FontSize="10" FontWeight="SemiBold"
-                                                               Foreground="White" />
-                                                </Border>
-                                                <TextBlock Text="{Binding Name}"
-                                                           FontSize="13" FontWeight="SemiBold"
-                                                           Foreground="{DynamicResource TextPrimary}"
-                                                           VerticalAlignment="Center" />
-                                            </StackPanel>
-                                            <TextBlock Text="{Binding Subtitle}"
-                                                       FontSize="11" Foreground="{DynamicResource TextSecondary}" />
-                                        </StackPanel>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-                    </StackPanel>
-                </ScrollViewer>
-            </Border>
-
-            <!-- Detail pane -->
-            <Grid Grid.Column="2">
-
-                <!-- Create team panel -->
-                <Border CornerRadius="10"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1"
-                        Padding="20,16"
-                        IsVisible="{Binding IsCreating}">
-                    <StackPanel Spacing="16" MaxWidth="480">
+        <ctrl:GalleryView.CardTemplate>
+            <DataTemplate DataType="vm:TeamItemViewModel">
+                <Button Classes="gcard"
+                        Command="{Binding $parent[ctrl:GalleryView].((vm:OrchestrationViewModel)DataContext).SelectTeamCommand}"
+                        CommandParameter="{Binding}">
+                    <StackPanel Spacing="8">
                         <DockPanel>
-                            <Button DockPanel.Dock="Right" Content="Cancel"
-                                    Command="{Binding CancelCreateCommand}"
-                                    Padding="10,5" CornerRadius="4" FontSize="11"
-                                    Background="Transparent" Foreground="{DynamicResource TextPrimary}"
-                                    BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1" />
-                            <TextBlock Text="New Team" FontSize="18" FontWeight="Bold"
-                                       Foreground="{DynamicResource TextPrimary}" />
+                            <Border DockPanel.Dock="Left" Classes="gtile" Margin="0,0,12,0">
+                                <ctrl:SovrantIcon IconName="{x:Static ui:IconNames.Team}" Size="17"
+                                                  Foreground="{DynamicResource BrandPrimary}"
+                                                  HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                            <StackPanel VerticalAlignment="Center" Spacing="1">
+                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"
+                                           TextTrimming="CharacterEllipsis" Foreground="{DynamicResource TextPrimary}" />
+                                <TextBlock Text="{Binding Subtitle}" FontSize="11" Foreground="{DynamicResource TextMuted}" />
+                            </StackPanel>
                         </DockPanel>
+                        <TextBlock Text="{Binding Description}" FontSize="12" LineHeight="18" MaxLines="2"
+                                   TextWrapping="Wrap" TextTrimming="CharacterEllipsis"
+                                   Foreground="{DynamicResource TextSecondary}"
+                                   IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <Border Classes="gmeta"><TextBlock Text="{Binding ModeLabel}" /></Border>
+                            <Border Classes="gmeta"><TextBlock Text="{Binding MaxConcurrent, StringFormat='{}{0} at a time'}" /></Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Button>
+            </DataTemplate>
+        </ctrl:GalleryView.CardTemplate>
 
+        <ctrl:GalleryView.DrawerBody>
+            <Panel>
+                <!-- ── New team ───────────────────────────────────────────── -->
+                <StackPanel Spacing="12" IsVisible="{Binding IsCreating}">
                         <Border Padding="14" CornerRadius="8"
                                 Background="{DynamicResource SurfaceBackground}"
                                 BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1">
@@ -141,113 +90,30 @@
                                 </StackPanel>
                             </StackPanel>
                         </Border>
+                </StackPanel>
 
-                        <Button Content="Create Team"
-                                Command="{Binding ConfirmCreateCommand}"
-                                IsEnabled="{Binding CreateName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                HorizontalAlignment="Left"
-                                Padding="16,8" CornerRadius="8"
-                                Background="{DynamicResource BrandPrimary}"
-                                Foreground="White" FontWeight="SemiBold" />
+                <!-- ── Team: tabs + content ───────────────────────────────── -->
+                <StackPanel Spacing="14" IsVisible="{Binding ShowsTeam}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                    <Button Classes="gchip" Classes.on="{Binding IsOverviewTab}" Content="Overview" Command="{Binding SelectTabCommand}" CommandParameter="0" />
+                    <Button Classes="gchip" Classes.on="{Binding IsMembersTab}" Content="Members" Command="{Binding SelectTabCommand}" CommandParameter="1" />
+                    <Button Classes="gchip" Classes.on="{Binding IsRunTab}" Content="Run" Command="{Binding SelectTabCommand}" CommandParameter="2" />
                     </StackPanel>
-                </Border>
 
-                <!-- Empty state -->
-                <Border CornerRadius="10"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1"
-                        Padding="20,16"
-                        IsVisible="{Binding HasNoSelection}"
-                        x:Name="EmptyStateBorder">
-                    <TextBlock Text="Select a team to view details"
-                               FontSize="14" Foreground="{DynamicResource TextMuted}"
-                               HorizontalAlignment="Center" VerticalAlignment="Center" />
-                </Border>
+                    <TextBlock Text="{Binding SelectedTeam.Description}" FontSize="12" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextSecondary}" IsVisible="{Binding IsOverviewTab}" />
 
-                <!-- Team detail -->
-                <Border CornerRadius="10"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1"
-                        Padding="20,16"
-                        IsVisible="{Binding HasSelection}">
-                    <ScrollViewer>
-                        <StackPanel Spacing="16" DataContext="{Binding SelectedTeam}">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Delete"
-                                        Command="{Binding $parent[UserControl].((vm:OrchestrationViewModel)DataContext).RemoveTeamCommand}"
-                                        CommandParameter="{Binding}"
-                                        Padding="10,5" CornerRadius="4" FontSize="11"
-                                        Background="#44F44336" Foreground="{DynamicResource StatusFail}" />
-                                <StackPanel Spacing="4">
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <Border Padding="6,2" CornerRadius="4"
-                                                Background="{DynamicResource BrandPrimary}">
-                                            <TextBlock Text="{Binding ModeLabel}"
-                                                       FontSize="10" FontWeight="SemiBold"
-                                                       Foreground="White" />
-                                        </Border>
-                                        <TextBlock Text="{Binding Name}"
-                                                   FontSize="18" FontWeight="Bold"
-                                                   Foreground="{DynamicResource TextPrimary}" />
-                                    </StackPanel>
-                                    <TextBlock Text="{Binding Description}"
-                                               FontSize="12" Foreground="{DynamicResource TextSecondary}"
-                                               TextWrapping="Wrap"
-                                               IsVisible="{Binding Description, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                                </StackPanel>
-                            </DockPanel>
-
-                            <!-- ── Run card ───────────────────────────────── -->
-                            <TextBlock Text="Run" FontSize="14" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimary}" />
-
-                            <Border Padding="14" CornerRadius="8"
-                                    Background="{DynamicResource SurfaceBackground}"
-                                    BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1">
-                                <StackPanel Spacing="8"
-                                            DataContext="{Binding $parent[UserControl].DataContext}">
-                                    <TextBox Text="{Binding RunGoal, Mode=TwoWay}"
-                                             PlaceholderText="Describe the goal or task for this team…"
-                                             AcceptsReturn="True" MinHeight="60"
-                                             CornerRadius="6" Padding="8,6" />
-                                    <!-- Phase 149: model and integrations for this run live here, beside Run -->
-                                    <views:ContextChipsView HorizontalAlignment="Left" />
-                                    <StackPanel Orientation="Horizontal" Spacing="12">
-                                        <Button Content="Run Team"
-                                                Command="{Binding RunTeamCommand}"
-                                                IsEnabled="{Binding !IsRunning}"
-                                                Padding="14,6" CornerRadius="6"
-                                                Background="{DynamicResource BrandPrimary}"
-                                                Foreground="White" />
-                                        <TextBlock Text="{Binding RunStatus}"
-                                                   VerticalAlignment="Center" FontSize="11"
-                                                   Foreground="{DynamicResource TextSecondary}" />
-                                    </StackPanel>
-                                    <Border IsVisible="{Binding RunOutput, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                            Padding="10" CornerRadius="6" MaxHeight="200"
-                                            Background="{DynamicResource SurfaceCard}"
-                                            BorderBrush="{DynamicResource SurfaceBorder}"
-                                            BorderThickness="1">
-                                        <ScrollViewer>
-                                            <SelectableTextBlock Text="{Binding RunOutput}"
-                                                                 FontFamily="Consolas,Menlo,monospace"
-                                                                 FontSize="12" TextWrapping="Wrap"
-                                                                 Foreground="{DynamicResource TextPrimary}" />
-                                        </ScrollViewer>
-                                    </Border>
-                                </StackPanel>
-                            </Border>
-
-                            <TextBlock Text="Run Profile" FontSize="14" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimary}" />
-
+                    <!-- Overview: run profile -->
+                    <StackPanel Spacing="12" DataContext="{Binding SelectedTeam}"
+                                IsVisible="{Binding $parent[views:OrchestrationView].((vm:OrchestrationViewModel)DataContext).IsOverviewTab}">
+                        <TextBlock Text="Run Profile" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimary}" />
                             <Border Padding="14,14" CornerRadius="8"
                                     Background="{DynamicResource SurfaceBackground}"
                                     BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1">
                                 <StackPanel Spacing="12">
                                     <DockPanel>
                                         <ComboBox DockPanel.Dock="Right" Width="140"
-                                                  ItemsSource="{Binding $parent[UserControl].((vm:OrchestrationViewModel)DataContext).RunModeOptions}"
+                                                  ItemsSource="{Binding $parent[views:OrchestrationView].((vm:OrchestrationViewModel)DataContext).RunModeOptions}"
                                                   SelectedItem="{Binding RunModeName}"
                                                   FontSize="12" />
                                         <StackPanel VerticalAlignment="Center">
@@ -302,7 +168,7 @@
 
                                     <DockPanel>
                                         <ComboBox DockPanel.Dock="Right" Width="140"
-                                                  ItemsSource="{Binding $parent[UserControl].((vm:OrchestrationViewModel)DataContext).DecompositionModeOptions}"
+                                                  ItemsSource="{Binding $parent[views:OrchestrationView].((vm:OrchestrationViewModel)DataContext).DecompositionModeOptions}"
                                                   SelectedItem="{Binding DecompositionModeName}"
                                                   FontSize="12" />
                                         <StackPanel VerticalAlignment="Center">
@@ -313,19 +179,13 @@
                                         </StackPanel>
                                     </DockPanel>
 
-                                    <Button Content="Save Profile"
-                                            Command="{Binding $parent[UserControl].((vm:OrchestrationViewModel)DataContext).SaveTeamProfileCommand}"
-                                            CommandParameter="{Binding}"
-                                            HorizontalAlignment="Left"
-                                            Padding="14,6" CornerRadius="6"
-                                            Background="{DynamicResource BrandPrimary}"
-                                            Foreground="White" FontWeight="SemiBold" />
                                 </StackPanel>
                             </Border>
+                    </StackPanel>
 
-                            <TextBlock Text="Members" FontSize="14" FontWeight="SemiBold"
-                                       Foreground="{DynamicResource TextPrimary}" />
-
+                    <!-- Members -->
+                    <StackPanel Spacing="8" DataContext="{Binding SelectedTeam}"
+                                IsVisible="{Binding $parent[views:OrchestrationView].((vm:OrchestrationViewModel)DataContext).IsMembersTab}">
                             <TextBlock Text="No members." FontSize="12"
                                        Foreground="{DynamicResource TextMuted}"
                                        IsVisible="{Binding !Members.Count}" />
@@ -338,7 +198,7 @@
                                                 BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1">
                                             <DockPanel>
                                                 <Button DockPanel.Dock="Right" Content="X"
-                                                        Command="{Binding $parent[UserControl].((vm:OrchestrationViewModel)DataContext).RemoveMemberCommand}"
+                                                        Command="{Binding $parent[views:OrchestrationView].((vm:OrchestrationViewModel)DataContext).RemoveMemberCommand}"
                                                         CommandParameter="{Binding}"
                                                         Padding="8,2" CornerRadius="4" FontSize="10"
                                                         Background="#44F44336" Foreground="{DynamicResource StatusFail}" />
@@ -366,9 +226,7 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
-
-                            <!-- ── Add Member form / button ──────────────── -->
-                            <StackPanel DataContext="{Binding $parent[UserControl].DataContext}">
+                        <StackPanel DataContext="{Binding $parent[views:OrchestrationView].DataContext}">
                                 <Border IsVisible="{Binding IsAddingMember}"
                                         Padding="14" CornerRadius="8" Margin="0,4,0,0"
                                         Background="{DynamicResource SurfaceBackground}"
@@ -422,35 +280,45 @@
                                         Foreground="{DynamicResource TextPrimary}"
                                         BorderBrush="{DynamicResource SurfaceBorder}"
                                         BorderThickness="1" />
-                            </StackPanel>
-
                         </StackPanel>
-                    </ScrollViewer>
-                </Border>
+                    </StackPanel>
 
-                <!-- Swarm Defaults drawer -->
-                <Border CornerRadius="10"
-                        Background="{DynamicResource SurfaceCard}"
-                        BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1"
-                        Padding="20,16"
-                        IsVisible="{Binding ShowSwarmConfig}">
-                    <ScrollViewer>
-                        <StackPanel Spacing="16">
-                            <DockPanel>
-                                <Button DockPanel.Dock="Right" Content="Close"
-                                        Command="{Binding ShowTeamViewCommand}"
-                                        Padding="10,5" CornerRadius="4" FontSize="11"
-                                        Background="Transparent" Foreground="{DynamicResource TextPrimary}"
-                                        BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1" />
-                                <StackPanel Spacing="4">
-                                    <TextBlock Text="Swarm Defaults" FontSize="18" FontWeight="Bold"
-                                               Foreground="{DynamicResource TextPrimary}" />
-                                    <TextBlock Text="Default run settings inherited by new teams. Override per-team from each team's settings page."
-                                               FontSize="12" Foreground="{DynamicResource TextSecondary}"
-                                               TextWrapping="Wrap" />
-                                </StackPanel>
-                            </DockPanel>
+                    <!-- Run -->
+                    <StackPanel Spacing="8" IsVisible="{Binding IsRunTab}">
+                                    <TextBox Text="{Binding RunGoal, Mode=TwoWay}"
+                                             PlaceholderText="Describe the goal or task for this team…"
+                                             AcceptsReturn="True" MinHeight="60"
+                                             CornerRadius="6" Padding="8,6" />
+                                    <!-- Phase 149: model and integrations for this run live here, beside Run -->
+                                    <views:ContextChipsView HorizontalAlignment="Left" />
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <Button Content="Run Team"
+                                                Command="{Binding RunTeamCommand}"
+                                                IsEnabled="{Binding !IsRunning}"
+                                                Padding="14,6" CornerRadius="6"
+                                                Background="{DynamicResource BrandPrimary}"
+                                                Foreground="White" />
+                                        <TextBlock Text="{Binding RunStatus}"
+                                                   VerticalAlignment="Center" FontSize="11"
+                                                   Foreground="{DynamicResource TextSecondary}" />
+                                    </StackPanel>
+                                    <Border IsVisible="{Binding RunOutput, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                            Padding="10" CornerRadius="6" MaxHeight="200"
+                                            Background="{DynamicResource SurfaceCard}"
+                                            BorderBrush="{DynamicResource SurfaceBorder}"
+                                            BorderThickness="1">
+                                        <ScrollViewer>
+                                            <SelectableTextBlock Text="{Binding RunOutput}"
+                                                                 FontFamily="Consolas,Menlo,monospace"
+                                                                 FontSize="12" TextWrapping="Wrap"
+                                                                 Foreground="{DynamicResource TextPrimary}" />
+                                        </ScrollViewer>
+                                    </Border>
+                    </StackPanel>
+                </StackPanel>
 
+                <!-- ── Swarm defaults ─────────────────────────────────────── -->
+                <StackPanel Spacing="16" IsVisible="{Binding ShowSwarmConfig}">
                             <Border Padding="14,14" CornerRadius="8"
                                     Background="{DynamicResource SurfaceBackground}"
                                     BorderBrush="{DynamicResource SurfaceBorder}" BorderThickness="1">
@@ -574,21 +442,32 @@
                                     </StackPanel>
                                 </DockPanel>
                             </Border>
+                    <TextBlock Text="Defaults saved to .sovrant/swarm.json" FontSize="11" TextWrapping="Wrap"
+                               Foreground="{DynamicResource TextMuted}" />
+                </StackPanel>
+            </Panel>
+        </ctrl:GalleryView.DrawerBody>
 
-                            <Button Content="Save Defaults"
-                                    Command="{Binding SaveSwarmCommand}"
-                                    HorizontalAlignment="Left"
-                                    Padding="16,8" CornerRadius="8"
-                                    Background="{DynamicResource BrandPrimary}"
-                                    Foreground="White" FontWeight="SemiBold" />
-
-                            <TextBlock Text="Defaults saved to .sovrant/swarm.json"
-                                       FontSize="11" TextWrapping="Wrap"
-                                       Foreground="{DynamicResource TextMuted}" />
-                        </StackPanel>
-                    </ScrollViewer>
-                </Border>
-            </Grid>
-        </Grid>
-    </DockPanel>
+        <ctrl:GalleryView.DrawerFooter>
+            <Panel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding IsCreating}">
+                    <Button Classes="gpri" Content="Create team" Command="{Binding ConfirmCreateCommand}"
+                            IsEnabled="{Binding CreateName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                    <Button Classes="gsec" Content="Cancel" Command="{Binding CancelCreateCommand}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowsTeam}">
+                    <Button Classes="gpri" Content="Save profile" IsVisible="{Binding IsOverviewTab}"
+                            Command="{Binding SaveTeamProfileCommand}" CommandParameter="{Binding SelectedTeam}" />
+                    <Button Classes="gpri" Content="Run team" IsVisible="{Binding IsRunTab}"
+                            Command="{Binding RunTeamCommand}" />
+                    <Button Classes="gdanger" Content="Delete team"
+                            Command="{Binding RemoveTeamCommand}" CommandParameter="{Binding SelectedTeam}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding ShowSwarmConfig}">
+                    <Button Classes="gpri" Content="Save defaults" Command="{Binding SaveSwarmCommand}" />
+                    <Button Classes="gsec" Content="Close" Command="{Binding CloseDrawerCommand}" />
+                </StackPanel>
+            </Panel>
+        </ctrl:GalleryView.DrawerFooter>
+    </ctrl:GalleryView>
 </UserControl>
